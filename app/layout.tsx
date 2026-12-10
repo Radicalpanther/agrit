@@ -1,6 +1,6 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
-import { Noto_Sans_Devanagari } from 'next/font/google'
+import localFont from 'next/font/local'
 import { getLocale, getMessages } from 'next-intl/server'
 import { NextIntlClientProvider } from 'next-intl'
 import 'leaflet/dist/leaflet.css'
@@ -10,9 +10,9 @@ import { Footer } from '@/components/Footer'
 import { PwaRegister } from '@/components/PwaRegister'
 import { AgriGuide } from '@/components/AgriGuide'
 
-const notoSansDevanagari = Noto_Sans_Devanagari({
-  subsets: ['devanagari', 'latin'],
-  weight: ['400', '500', '600', '700'],
+const notoSansDevanagari = localFont({
+  src: '../public/NotoSansDevanagari-Full.ttf',
+  weight: '400 700',
   variable: '--font-devanagari',
   display: 'swap',
 })
