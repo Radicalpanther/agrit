@@ -18,6 +18,10 @@ const notoSansDevanagari = localFont({
 })
 
 export const metadata: Metadata = {
+  icons: {
+    icon: { url: '/icon.svg', type: 'image/svg+xml' },
+    apple: { url: '/apple-icon.png', sizes: '180x180' },
+  },
   title: 'AgriTrails — Stay closer to the land',
   description: 'Discover authentic farm stays, seasonal harvest traditions, and rural experiences across India.',
 }
