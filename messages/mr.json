@@ -116,7 +116,7 @@
   },
   "common": {
     "brandTagline": "उत्तम प्रवास. समृद्ध शेतकरी.",
-    "copyright": "© 2025 AgriTrails",
+    "copyright": "© {year} AgriTrails",
     "ourMission": "आमचे ध्येय",
     "helpCentre": "मदत केंद्र",
     "privacy": "गोपनीयता",

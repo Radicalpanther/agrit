@@ -19,7 +19,7 @@ export async function Footer() {
         <p>{t('brandTagline')}</p>
       </div>
       <div className="footer-links">
-        <span>{t('copyright')}</span>
+        <span>{t('copyright', { year: new Date().getUTCFullYear() })}</span>
         <Link href="/#story">{t('ourMission')}</Link>
         <Link href="/#story">{t('helpCentre')}</Link>
         <Link href="/#story">{t('privacy')}</Link>

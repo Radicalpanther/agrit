@@ -116,7 +116,7 @@
   },
   "common": {
     "brandTagline": "Good stays. Better livelihoods.",
-    "copyright": "© 2025 AgriTrails",
+    "copyright": "© {year} AgriTrails",
     "ourMission": "Our mission",
     "helpCentre": "Help centre",
     "privacy": "Privacy",

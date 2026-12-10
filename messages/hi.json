@@ -116,7 +116,7 @@
   },
   "common": {
     "brandTagline": "सार्थक प्रवास। समृद्ध जीवन।",
-    "copyright": "© 2025 AgriTrails",
+    "copyright": "© {year} AgriTrails",
     "ourMission": "हमारा उद्देश्य",
     "helpCentre": "सहायता केंद्र",
     "privacy": "गोपनीयता",
