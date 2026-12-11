@@ -10,9 +10,14 @@ import { createClient } from '@/lib/supabase/client'
 interface LanguageSwitcherProps {
   className?: string
   isMobile?: boolean
+  variant?: 'dropdown' | 'pills'
 }
 
-export function LanguageSwitcher({ className, isMobile = false }: LanguageSwitcherProps) {
+export function LanguageSwitcher({
+  className,
+  isMobile = false,
+  variant = 'dropdown',
+}: LanguageSwitcherProps) {
   const currentLocale = useLocale() as Locale
   const router = useRouter()
   const [isOpen, setIsOpen] = useState(false)
@@ -71,6 +76,53 @@ export function LanguageSwitcher({ className, isMobile = false }: LanguageSwitch
     })
   }
 
+  if (variant === 'pills') {
+    return (
+      <div
+        className={className}
+        role="group"
+        aria-label="Select regional language"
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '4px',
+          background: '#f2f6f0',
+          border: '1px solid var(--line)',
+          borderRadius: '999px',
+          padding: '3px',
+        }}
+      >
+        <Globe size={14} style={{ color: 'var(--forest)', marginLeft: '7px', marginRight: '2px', flexShrink: 0 }} />
+        {locales.map((loc) => {
+          const isSelected = loc === currentLocale
+          return (
+            <button
+              key={loc}
+              type="button"
+              onClick={() => handleSelectLocale(loc)}
+              disabled={isPending}
+              aria-pressed={isSelected}
+              style={{
+                padding: '5px 11px',
+                fontSize: '12px',
+                fontWeight: isSelected ? 700 : 500,
+                background: isSelected ? 'var(--forest)' : 'transparent',
+                color: isSelected ? '#ffffff' : 'var(--ink)',
+                border: 'none',
+                borderRadius: '999px',
+                cursor: 'pointer',
+                transition: 'all 0.15s ease',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {localeLabels[loc]}
+            </button>
+          )
+        })}
+      </div>
+    )
+  }
+
   if (isMobile) {
     return (
       <div
@@ -114,6 +166,7 @@ export function LanguageSwitcher({ className, isMobile = false }: LanguageSwitch
                   background: isSelected ? 'var(--mint)' : '#f5f7f3',
                   color: isSelected ? 'var(--forest)' : 'var(--ink)',
                   border: isSelected ? '1px solid var(--forest)' : '1px solid var(--line)',
+                  borderRadius: '999px',
                   cursor: 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -150,9 +203,10 @@ export function LanguageSwitcher({ className, isMobile = false }: LanguageSwitch
           fontSize: '13px',
           fontWeight: 600,
           color: 'var(--forest)',
-          background: 'transparent',
+          background: '#ffffff',
           border: '1px solid var(--line)',
-          padding: '7px 11px',
+          borderRadius: '10px',
+          padding: '7px 12px',
           cursor: 'pointer',
           transition: 'all 0.15s ease',
         }}
@@ -171,10 +225,11 @@ export function LanguageSwitcher({ className, isMobile = false }: LanguageSwitch
             right: 0,
             background: '#ffffff',
             border: '1px solid var(--line)',
-            boxShadow: '0 8px 24px rgba(16, 54, 39, 0.12)',
-            minWidth: '140px',
+            borderRadius: '12px',
+            boxShadow: '0 10px 28px rgba(16, 54, 39, 0.12)',
+            minWidth: '148px',
             zIndex: 100,
-            padding: '4px 0',
+            padding: '5px',
           }}
         >
           {locales.map((loc) => {
@@ -190,12 +245,13 @@ export function LanguageSwitcher({ className, isMobile = false }: LanguageSwitch
                 style={{
                   width: '100%',
                   textAlign: 'left',
-                  padding: '8px 14px',
+                  padding: '8px 12px',
                   fontSize: '13px',
                   fontWeight: isSelected ? 700 : 500,
                   color: isSelected ? 'var(--forest)' : 'var(--ink)',
                   background: isSelected ? 'var(--mint)' : 'transparent',
                   border: 'none',
+                  borderRadius: '8px',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',

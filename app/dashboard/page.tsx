@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import Link from 'next/link'
 import {
+  ArrowLeft,
   ArrowRight,
   CalendarDays,
   Check,
@@ -28,6 +29,8 @@ import {
 } from 'lucide-react'
 import { formatRupees } from '@/lib/money'
 import { TelegramConnect } from '@/components/TelegramConnect'
+import { LanguageSwitcher } from '@/components/LanguageSwitcher'
+import { FarmListingModal } from '@/components/FarmListingModal'
 import { useTranslations, useLocale } from 'next-intl'
 import dynamic from 'next/dynamic'
 
@@ -123,18 +126,19 @@ export default function DashboardPage() {
 
   // Listing modal state
   const [isListingModalOpen, setIsListingModalOpen] = useState(false)
+  const [listingStep, setListingStep] = useState<1 | 2 | 3>(1)
   const [editingFarmId, setEditingFarmId] = useState<string | null>(null)
   const [listingSubmitting, setListingSubmitting] = useState(false)
   const [listingFormError, setListingFormError] = useState<string | null>(null)
 
-  // Listing Form Fields
+  // Listing Form Fields (prices entered in ₹ Rupees and converted to paise on submit)
   const [name, setName] = useState('')
   const [place, setPlace] = useState('')
   const [region, setRegion] = useState('Maharashtra')
   const [description, setDescription] = useState('')
-  const [pricePaise, setPricePaise] = useState(250000)
+  const [priceRupees, setPriceRupees] = useState<number | ''>(2500)
   const [allowsDayVisit, setAllowsDayVisit] = useState(false)
-  const [dayVisitPricePaise, setDayVisitPricePaise] = useState<number | ''>(85000)
+  const [dayVisitPriceRupees, setDayVisitPriceRupees] = useState<number | ''>(850)
   const [dayVisitStart, setDayVisitStart] = useState('09:00')
   const [dayVisitEnd, setDayVisitEnd] = useState('17:00')
   const [maxGuests, setMaxGuests] = useState(4)
@@ -174,7 +178,7 @@ export default function DashboardPage() {
   const [productName, setProductName] = useState('')
   const [productDetail, setProductDetail] = useState('')
   const [productUnit, setProductUnit] = useState('1 kg')
-  const [productPricePaise, setProductPricePaise] = useState(25000)
+  const [productPriceRupees, setProductPriceRupees] = useState<number | ''>(250)
   const [productStock, setProductStock] = useState(20)
   const [productSubmitting, setProductSubmitting] = useState(false)
   const [productError, setProductError] = useState<string | null>(null)
@@ -304,13 +308,14 @@ export default function DashboardPage() {
   // Open Create Listing modal
   const openCreateListing = () => {
     setEditingFarmId(null)
+    setListingStep(1)
     setName('')
     setPlace('')
     setRegion('Maharashtra')
     setDescription('')
-    setPricePaise(250000)
+    setPriceRupees(2500)
     setAllowsDayVisit(false)
-    setDayVisitPricePaise(85000)
+    setDayVisitPriceRupees(850)
     setDayVisitStart('09:00')
     setDayVisitEnd('17:00')
     setMaxGuests(4)
@@ -339,13 +344,14 @@ export default function DashboardPage() {
   // Open Edit Listing modal
   const openEditListing = (farm: any) => {
     setEditingFarmId(farm.id)
+    setListingStep(1)
     setName(farm.name || '')
     setPlace(farm.place || '')
     setRegion(farm.region || 'Maharashtra')
     setDescription(farm.description || '')
-    setPricePaise(farm.price_paise || 200000)
+    setPriceRupees(farm.price_paise ? Math.round(Number(farm.price_paise) / 100) : 2000)
     setAllowsDayVisit(Boolean(farm.allows_day_visit))
-    setDayVisitPricePaise(farm.day_visit_price_paise || 80000)
+    setDayVisitPriceRupees(farm.day_visit_price_paise ? Math.round(Number(farm.day_visit_price_paise) / 100) : 800)
     setDayVisitStart(farm.day_visit_start ? farm.day_visit_start.slice(0, 5) : '09:00')
     setDayVisitEnd(farm.day_visit_end ? farm.day_visit_end.slice(0, 5) : '17:00')
     setMaxGuests(farm.max_guests || 4)
@@ -385,6 +391,27 @@ export default function DashboardPage() {
     setPublished(farm.published !== false)
     setListingFormError(null)
     setIsListingModalOpen(true)
+  }
+
+  const handleNextListingStep = () => {
+    setListingFormError(null)
+    if (listingStep === 1) {
+      if (
+        name.trim().length < 3 ||
+        place.trim().length < 2 ||
+        description.trim().length < 10 ||
+        !priceRupees ||
+        Number(priceRupees) <= 0
+      ) {
+        setListingFormError(t('farmModal.basicsRequiredError'))
+        return
+      }
+      setListingStep(2)
+      return
+    }
+    if (listingStep === 2) {
+      setListingStep(3)
+    }
   }
 
   // Handle uploading multiple image files via FileReader
@@ -524,9 +551,9 @@ export default function DashboardPage() {
       place: place.trim(),
       region: region.trim(),
       description: description.trim(),
-      pricePaise: Number(pricePaise),
+      pricePaise: Math.round(Number(priceRupees || 0) * 100),
       allowsDayVisit,
-      dayVisitPricePaise: allowsDayVisit ? Number(dayVisitPricePaise) || null : null,
+      dayVisitPricePaise: allowsDayVisit && dayVisitPriceRupees ? Math.round(Number(dayVisitPriceRupees) * 100) : null,
       dayVisitStart: allowsDayVisit ? dayVisitStart : null,
       dayVisitEnd: allowsDayVisit ? dayVisitEnd : null,
       maxGuests: Number(maxGuests),
@@ -678,7 +705,7 @@ export default function DashboardPage() {
           name: productName.trim(),
           detail: productDetail.trim(),
           unit: productUnit.trim(),
-          pricePaise: Number(productPricePaise),
+          pricePaise: Math.round(Number(productPriceRupees || 0) * 100),
           stock: Number(productStock),
           inSeasonMonths: [],
         }),
@@ -973,18 +1000,19 @@ export default function DashboardPage() {
               className="dashboard-head-actions"
               style={{
                 display: 'flex',
-                gap: '12px',
+                gap: '10px',
                 alignItems: 'center',
                 flexWrap: 'wrap',
                 flexShrink: 0,
               }}
             >
+              <LanguageSwitcher variant="pills" />
               <TelegramConnect compact showDisconnect role="farmer" />
               <button
                 className="primary-btn"
                 type="button"
                 onClick={openCreateListing}
-                style={{ whiteSpace: 'nowrap' }}
+                style={{ whiteSpace: 'nowrap', borderRadius: '10px' }}
               >
                 <span>+</span> {t('addNewListing')}
               </button>
@@ -1213,12 +1241,12 @@ export default function DashboardPage() {
                             type="button"
                             onClick={() => handleBookingAction(booking.id, 'confirmed')}
                             style={{
-                              padding: '3px 7px',
+                              padding: '5px 10px',
                               background: 'var(--forest)',
                               color: '#ffffff',
-                              fontSize: '10.5px',
+                              fontSize: '11px',
                               fontWeight: 700,
-                              borderRadius: '2px',
+                              borderRadius: '8px',
                             }}
                           >
                             {t('bookings.confirm')}
@@ -1227,12 +1255,12 @@ export default function DashboardPage() {
                             type="button"
                             onClick={() => handleBookingAction(booking.id, 'declined')}
                             style={{
-                              padding: '3px 7px',
+                              padding: '5px 10px',
                               background: '#f8d7da',
                               color: '#842029',
-                              fontSize: '10.5px',
+                              fontSize: '11px',
                               fontWeight: 700,
-                              borderRadius: '2px',
+                              borderRadius: '8px',
                             }}
                           >
                             {t('bookings.decline')}
@@ -1325,11 +1353,11 @@ export default function DashboardPage() {
                           style={{
                             background: 'var(--mint)',
                             color: 'var(--forest)',
-                            width: '20px',
-                            height: '20px',
+                            width: '24px',
+                            height: '24px',
                             fontWeight: 800,
-                            fontSize: '12px',
-                            borderRadius: '2px',
+                            fontSize: '13px',
+                            borderRadius: '7px',
                             lineHeight: 1,
                           }}
                         >
@@ -1342,11 +1370,11 @@ export default function DashboardPage() {
                           style={{
                             background: 'var(--forest)',
                             color: '#ffffff',
-                            width: '20px',
-                            height: '20px',
+                            width: '24px',
+                            height: '24px',
                             fontWeight: 800,
-                            fontSize: '12px',
-                            borderRadius: '2px',
+                            fontSize: '13px',
+                            borderRadius: '7px',
                             lineHeight: 1,
                           }}
                         >
@@ -1411,8 +1439,9 @@ export default function DashboardPage() {
                   key={res.id}
                   style={{
                     border: '1px solid var(--line)',
+                    borderRadius: '14px',
                     background: '#ffffff',
-                    padding: '12px 14px',
+                    padding: '14px 16px',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '6px',
@@ -1458,9 +1487,9 @@ export default function DashboardPage() {
                           fontWeight: 700,
                           color: 'var(--forest)',
                           background: 'var(--mint)',
-                          padding: '4px 8px',
+                          padding: '5px 10px',
                           border: '1px solid #c2d6be',
-                          borderRadius: '2px',
+                          borderRadius: '8px',
                         }}
                       >
                         {t('inventory.markReady')}
@@ -1475,8 +1504,8 @@ export default function DashboardPage() {
                           fontWeight: 700,
                           color: '#ffffff',
                           background: 'var(--forest)',
-                          padding: '4px 8px',
-                          borderRadius: '2px',
+                          padding: '5px 10px',
+                          borderRadius: '8px',
                         }}
                       >
                         {t('inventory.markCollected')}
@@ -1493,956 +1522,72 @@ export default function DashboardPage() {
       )}
 
       {/* Listing Modal: Create or Edit */}
-      {isListingModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(15, 35, 27, 0.7)',
-            backdropFilter: 'blur(3px)',
-            zIndex: 10000,
-            display: 'grid',
-            placeItems: 'center',
-            padding: '20px',
-            overflowY: 'auto',
-          }}
-        >
-          <div
-            style={{
-              background: '#ffffff',
-              border: '1px solid var(--line)',
-              maxWidth: '720px',
-              width: '100%',
-              maxHeight: '90vh',
-              overflowY: 'auto',
-              padding: '28px 24px',
-              boxShadow: '0 20px 45px rgba(23, 53, 43, 0.25)',
-              position: 'relative',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '18px' }}>
-              <div>
-                <p className="section-kicker" style={{ margin: '0 0 2px' }}>
-                  {editingFarmId ? t('farmModal.editKicker') : t('farmModal.createKicker')}
-                </p>
-                <h2 style={{ fontSize: '22px', fontWeight: 800, margin: 0, color: 'var(--ink)' }}>
-                  {editingFarmId ? t('farmModal.updateTitle', { name }) : t('farmModal.createTitle')}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsListingModalOpen(false)}
-                aria-label={t('farmModal.close')}
-                style={{ padding: '6px', color: 'var(--muted)' }}
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            {listingFormError && (
-              <div
-                style={{
-                  background: '#fdf2f2',
-                  border: '1px solid #f2c8c8',
-                  color: '#992222',
-                  padding: '10px 14px',
-                  fontSize: '12px',
-                  marginBottom: '16px',
-                }}
-              >
-                {listingFormError}
-              </div>
-            )}
-
-            <form onSubmit={handleSaveListing}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '14px' }}>
-                <label style={{ fontSize: '12px', color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                  {t('farmModal.nameLabel')}
-                  <input
-                    required
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder={t('farmModal.namePlaceholder')}
-                    style={{ border: '1px solid var(--line)', padding: '9px 11px', fontSize: '13px' }}
-                  />
-                </label>
-
-                <label style={{ fontSize: '12px', color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                  {t('farmModal.regionLabel')}
-                  <select
-                    value={region}
-                    onChange={(e) => setRegion(e.target.value)}
-                    style={{ border: '1px solid var(--line)', padding: '9px 11px', fontSize: '13px', background: '#fff' }}
-                  >
-                    <option value="Maharashtra">Maharashtra</option>
-                    <option value="Himachal Pradesh">Himachal Pradesh</option>
-                    <option value="Kashmir">Kashmir</option>
-                    <option value="Kerala">Kerala</option>
-                    <option value="Punjab">Punjab</option>
-                    <option value="Karnataka">Karnataka</option>
-                    <option value="Rajasthan">Rajasthan</option>
-                    <option value="Gujarat">Gujarat</option>
-                    <option value="Uttarakhand">Uttarakhand</option>
-                    <option value="Tamil Nadu">Tamil Nadu</option>
-                    <option value="West Bengal">West Bengal</option>
-                    <option value="Assam">Assam</option>
-                  </select>
-                </label>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '14px' }}>
-                <label style={{ fontSize: '12px', color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                  {t('farmModal.placeLabel')}
-                  <input
-                    required
-                    type="text"
-                    value={place}
-                    onChange={(e) => setPlace(e.target.value)}
-                    placeholder={t('farmModal.placePlaceholder')}
-                    style={{ border: '1px solid var(--line)', padding: '9px 11px', fontSize: '13px' }}
-                  />
-                </label>
-
-                <label style={{ fontSize: '12px', color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                  {t('farmModal.priceLabel')}
-                  <input
-                    required
-                    type="number"
-                    value={pricePaise}
-                    onChange={(e) => setPricePaise(Number(e.target.value))}
-                    placeholder={t('farmModal.pricePlaceholder')}
-                    style={{ border: '1px solid var(--line)', padding: '9px 11px', fontSize: '13px' }}
-                  />
-                </label>
-              </div>
-
-              <label style={{ fontSize: '12px', color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: '5px', marginBottom: '14px' }}>
-                {t('farmModal.descriptionLabel')}
-                <textarea
-                  required
-                  rows={3}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder={t('farmModal.descriptionPlaceholder')}
-                  style={{ border: '1px solid var(--line)', padding: '9px 11px', fontSize: '13px', resize: 'vertical' }}
-                />
-              </label>
-
-              {/* Day visits support */}
-              <div
-                style={{
-                  border: '1px solid var(--line)',
-                  background: '#f9fbf8',
-                  padding: '12px 14px',
-                  marginBottom: '14px',
-                }}
-              >
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', fontWeight: 700, color: 'var(--ink)', cursor: 'pointer' }}>
-                  <input
-                    type="checkbox"
-                    checked={allowsDayVisit}
-                    onChange={(e) => setAllowsDayVisit(e.target.checked)}
-                    style={{ accentColor: 'var(--forest)' }}
-                  />
-                  {t('farmModal.allowDayVisits')}
-                </label>
-
-                {allowsDayVisit && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px', marginTop: '10px' }}>
-                    <label style={{ fontSize: '11px', color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      {t('farmModal.dayPriceLabel')}
-                      <input
-                        type="number"
-                        value={dayVisitPricePaise}
-                        onChange={(e) => setDayVisitPricePaise(Number(e.target.value))}
-                        placeholder={t('farmModal.dayPricePlaceholder')}
-                        style={{ border: '1px solid var(--line)', padding: '8px', fontSize: '12px' }}
-                      />
-                    </label>
-                    <label style={{ fontSize: '11px', color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      {t('farmModal.startHourLabel')}
-                      <input
-                        type="time"
-                        value={dayVisitStart}
-                        onChange={(e) => setDayVisitStart(e.target.value)}
-                        style={{ border: '1px solid var(--line)', padding: '8px', fontSize: '12px' }}
-                      />
-                    </label>
-                    <label style={{ fontSize: '11px', color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      {t('farmModal.endHourLabel')}
-                      <input
-                        type="time"
-                        value={dayVisitEnd}
-                        onChange={(e) => setDayVisitEnd(e.target.value)}
-                        style={{ border: '1px solid var(--line)', padding: '8px', fontSize: '12px' }}
-                      />
-                    </label>
-                  </div>
-                )}
-              </div>
-
-              {/* Host contact & limits */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px', marginBottom: '14px' }}>
-                <label style={{ fontSize: '12px', color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                  {t('farmModal.maxGuestsLabel')}
-                  <input
-                    required
-                    type="number"
-                    min={1}
-                    max={50}
-                    value={maxGuests}
-                    onChange={(e) => setMaxGuests(Number(e.target.value))}
-                    style={{ border: '1px solid var(--line)', padding: '9px 11px', fontSize: '13px' }}
-                  />
-                </label>
-                <label style={{ fontSize: '12px', color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                  {t('farmModal.hostNameLabel')}
-                  <input
-                    required
-                    type="text"
-                    value={hostName}
-                    onChange={(e) => setHostName(e.target.value)}
-                    placeholder={t('farmModal.hostNamePlaceholder')}
-                    style={{ border: '1px solid var(--line)', padding: '9px 11px', fontSize: '13px' }}
-                  />
-                </label>
-                <label style={{ fontSize: '12px', color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                  {t('farmModal.hostPhoneLabel')}
-                  <input
-                    type="tel"
-                    value={hostPhone}
-                    onChange={(e) => setHostPhone(e.target.value)}
-                    placeholder={t('farmModal.hostPhonePlaceholder')}
-                    style={{ border: '1px solid var(--line)', padding: '9px 11px', fontSize: '13px' }}
-                  />
-                </label>
-              </div>
-
-              {/* Tags and Landmark */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '14px' }}>
-                <label style={{ fontSize: '12px', color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                  {t('farmModal.tagsLabel')}
-                  <input
-                    type="text"
-                    value={tagsInput}
-                    onChange={(e) => setTagsInput(e.target.value)}
-                    placeholder={t('farmModal.tagsPlaceholder')}
-                    style={{ border: '1px solid var(--line)', padding: '9px 11px', fontSize: '13px' }}
-                  />
-                </label>
-                <label style={{ fontSize: '12px', color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                  {t('farmModal.landmarkLabel')}
-                  <input
-                    type="text"
-                    value={landmarkNote}
-                    onChange={(e) => setLandmarkNote(e.target.value)}
-                    placeholder={t('farmModal.landmarkPlaceholder')}
-                    style={{ border: '1px solid var(--line)', padding: '9px 11px', fontSize: '13px' }}
-                  />
-                </label>
-              </div>
-
-              {/* Photo & Multi-Image Gallery */}
-              <div style={{ border: '1px solid var(--line)', background: '#fafbfa', padding: '14px', marginBottom: '16px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                  <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--ink)' }}>
-                    {t('farmModal.photosHeading', { count: galleryImages.length })}
-                  </label>
-                  <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
-                    {t('farmModal.firstPhotoNote')}
-                  </span>
-                </div>
-
-                {/* Primary Cover Image URL */}
-                <label style={{ fontSize: '11px', color: 'var(--muted)', display: 'flex', flexDirection: 'column', gap: '4px', marginBottom: '10px' }}>
-                  {t('farmModal.coverUrlLabel')}
-                  <input
-                    required
-                    type="url"
-                    value={imageUrl}
-                    onChange={(e) => {
-                      const val = e.target.value
-                      setImageUrl(val)
-                      if (val && !galleryImages.includes(val)) {
-                        setGalleryImages((prev) => [val, ...prev])
-                      }
-                    }}
-                    placeholder="https://..."
-                    style={{ border: '1px solid var(--line)', padding: '8px 10px', fontSize: '12px', background: '#fff' }}
-                  />
-                </label>
-
-                {/* Multi-image file uploader & URL adder */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
-                  <div>
-                    <input
-                      type="file"
-                      id="farm-multi-image-upload"
-                      multiple
-                      accept="image/*"
-                      style={{ display: 'none' }}
-                      onChange={handleMultipleFilesUpload}
-                    />
-                    <label
-                      htmlFor="farm-multi-image-upload"
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '6px',
-                        border: '1px dashed var(--line)',
-                        background: '#ffffff',
-                        padding: '9px 12px',
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        color: 'var(--forest)',
-                        cursor: 'pointer',
-                        textAlign: 'center',
-                        height: '100%',
-                      }}
-                    >
-                      <Upload size={14} />
-                      {isUploadingImages ? t('farmModal.readingFiles') : t('farmModal.uploadPhotos')}
-                    </label>
-                  </div>
-
-                  <div style={{ display: 'flex', gap: '6px' }}>
-                    <input
-                      type="url"
-                      value={additionalImageUrl}
-                      onChange={(e) => setAdditionalImageUrl(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault()
-                          handleAddImageUrl()
-                        }
-                      }}
-                      placeholder={t('farmModal.pasteUrlPlaceholder')}
-                      style={{ flex: 1, border: '1px solid var(--line)', padding: '8px 10px', fontSize: '12px', background: '#fff' }}
-                    />
-                    <button
-                      type="button"
-                      onClick={handleAddImageUrl}
-                      style={{
-                        background: 'var(--forest)',
-                        color: '#fff',
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        padding: '0 12px',
-                        border: 'none',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {t('farmModal.addPhoto')}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Image thumbnails preview strip */}
-                {galleryImages.length > 0 && (
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      gap: '8px',
-                      padding: '8px',
-                      background: '#ffffff',
-                      border: '1px solid var(--line)',
-                      maxHeight: '180px',
-                      overflowY: 'auto',
-                    }}
-                  >
-                    {galleryImages.map((imgSrc, idx) => {
-                      const isCover = imgSrc === imageUrl
-                      return (
-                        <div
-                          key={idx}
-                          style={{
-                            position: 'relative',
-                            width: '74px',
-                            height: '74px',
-                            border: isCover ? '2px solid var(--forest)' : '1px solid var(--line)',
-                            background: '#f4f6f2',
-                            flexShrink: 0,
-                          }}
-                        >
-                          {/* Thumbnail preview */}
-                          <img
-                            src={imgSrc}
-                            alt={`Farm preview ${idx + 1}`}
-                            style={{
-                              width: '100%',
-                              height: '100%',
-                              objectFit: 'cover',
-                              display: 'block',
-                            }}
-                          />
-
-                          {/* Cover badge */}
-                          {isCover ? (
-                            <span
-                              style={{
-                                position: 'absolute',
-                                bottom: 0,
-                                left: 0,
-                                right: 0,
-                                background: 'var(--forest)',
-                                color: '#fff',
-                                fontSize: '9px',
-                                fontWeight: 700,
-                                textAlign: 'center',
-                                padding: '1px 0',
-                                textTransform: 'uppercase',
-                              }}
-                            >
-                              {t('farmModal.coverBadge')}
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setImageUrl(imgSrc)}
-                              title={t('farmModal.setCover')}
-                              style={{
-                                position: 'absolute',
-                                bottom: 0,
-                                left: 0,
-                                right: 0,
-                                background: 'rgba(0,0,0,0.65)',
-                                color: '#fff',
-                                fontSize: '9px',
-                                border: 'none',
-                                cursor: 'pointer',
-                                padding: '2px 0',
-                                textAlign: 'center',
-                              }}
-                            >
-                              {t('farmModal.setCover')}
-                            </button>
-                          )}
-
-                          {/* Delete image button */}
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveGalleryImage(idx)}
-                            title={t('farmModal.removePhoto')}
-                            style={{
-                              position: 'absolute',
-                              top: 2,
-                              right: 2,
-                              width: '18px',
-                              height: '18px',
-                              background: '#c0392b',
-                              color: '#fff',
-                              border: 'none',
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              padding: 0,
-                            }}
-                          >
-                            <X size={12} />
-                          </button>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Directions steps */}
-              <div style={{ marginBottom: '16px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                  <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--ink)' }}>
-                    {t('farmModal.directionsHeading')}
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setDirectionsSteps([...directionsSteps, ''])}
-                    style={{
-                      fontSize: '11px',
-                      color: 'var(--forest)',
-                      fontWeight: 700,
-                      background: 'var(--mint)',
-                      padding: '3px 8px',
-                      borderRadius: '2px',
-                    }}
-                  >
-                    {t('farmModal.addStep')}
-                  </button>
-                </div>
-                {directionsSteps.map((step, idx) => (
-                  <div key={idx} style={{ display: 'flex', gap: '6px', marginBottom: '6px' }}>
-                    <input
-                      type="text"
-                      value={step}
-                      onChange={(e) => {
-                        const copy = [...directionsSteps]
-                        copy[idx] = e.target.value
-                        setDirectionsSteps(copy)
-                      }}
-                      placeholder={t('farmModal.stepPlaceholder', { step: idx + 1 })}
-                      style={{ flex: 1, border: '1px solid var(--line)', padding: '8px 10px', fontSize: '12px' }}
-                    />
-                    {directionsSteps.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDirectionsSteps(directionsSteps.filter((_, i) => i !== idx))
-                        }
-                        style={{
-                          padding: '0 8px',
-                          color: '#c0392b',
-                          background: '#fff',
-                          border: '1px solid var(--line)',
-                        }}
-                      >
-                        <X size={14} />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              {/* Landmarks on the Route (Repeatable rows) */}
-              <div style={{ marginBottom: '16px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                  <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--ink)' }}>
-                    Landmarks on the Route
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setLandmarks([
-                        ...landmarks,
-                        { name: '', type: 'town', note: '', distance_km_to_farm: '' },
-                      ])
-                    }
-                    style={{
-                      fontSize: '11px',
-                      color: 'var(--forest)',
-                      fontWeight: 700,
-                      background: 'var(--mint)',
-                      padding: '3px 8px',
-                      borderRadius: '2px',
-                    }}
-                  >
-                    + Add Landmark
-                  </button>
-                </div>
-
-                {landmarks.length === 0 && (
-                  <p style={{ fontSize: '11px', color: 'var(--muted)', margin: '0 0 6px' }}>
-                    No landmarks added. Add 4 to 8 milestones along the route (e.g. junctions, bridges, towns).
-                  </p>
-                )}
-
-                {landmarks.map((lm, idx) => (
-                  <div
-                    key={idx}
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: '1.2fr 1fr 1.2fr 0.8fr auto',
-                      gap: '6px',
-                      marginBottom: '6px',
-                      alignItems: 'center',
-                    }}
-                  >
-                    <input
-                      type="text"
-                      value={lm.name}
-                      onChange={(e) => {
-                        const copy = [...landmarks]
-                        copy[idx] = { ...copy[idx], name: e.target.value }
-                        setLandmarks(copy)
-                      }}
-                      placeholder="Name (e.g. River Bridge)"
-                      style={{ border: '1px solid var(--line)', padding: '6px 8px', fontSize: '11px' }}
-                    />
-                    <select
-                      value={lm.type}
-                      onChange={(e) => {
-                        const copy = [...landmarks]
-                        copy[idx] = { ...copy[idx], type: e.target.value }
-                        setLandmarks(copy)
-                      }}
-                      style={{ border: '1px solid var(--line)', padding: '6px 8px', fontSize: '11px', background: '#fff' }}
-                    >
-                      <option value="town">Town</option>
-                      <option value="highway_junction">Highway Junction</option>
-                      <option value="bridge">Bridge</option>
-                      <option value="toll_plaza">Toll Plaza</option>
-                      <option value="fuel_station">Fuel Station</option>
-                      <option value="temple">Temple</option>
-                      <option value="river">River</option>
-                      <option value="landmark">Landmark</option>
-                      <option value="gate">Farm Gate</option>
-                    </select>
-                    <input
-                      type="text"
-                      value={lm.note}
-                      onChange={(e) => {
-                        const copy = [...landmarks]
-                        copy[idx] = { ...copy[idx], note: e.target.value }
-                        setLandmarks(copy)
-                      }}
-                      placeholder="Note / guidance"
-                      style={{ border: '1px solid var(--line)', padding: '6px 8px', fontSize: '11px' }}
-                    />
-                    <input
-                      type="number"
-                      step="0.1"
-                      value={lm.distance_km_to_farm}
-                      onChange={(e) => {
-                        const copy = [...landmarks]
-                        copy[idx] = {
-                          ...copy[idx],
-                          distance_km_to_farm: e.target.value === '' ? '' : parseFloat(e.target.value),
-                        }
-                        setLandmarks(copy)
-                      }}
-                      placeholder="Km to farm"
-                      style={{ border: '1px solid var(--line)', padding: '6px 8px', fontSize: '11px' }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setLandmarks(landmarks.filter((_, i) => i !== idx))}
-                      style={{
-                        padding: '6px 8px',
-                        color: '#c0392b',
-                        background: '#fff',
-                        border: '1px solid var(--line)',
-                      }}
-                    >
-                      <X size={13} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-
-              {/* Nearby Services */}
-              <div style={{ marginBottom: '18px', padding: '12px', background: '#f8faf6', border: '1px solid var(--line)' }}>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--forest)', marginBottom: '8px' }}>
-                  Last Essential & Emergency Services Before Farm
-                </label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px' }}>
-                  <div>
-                    <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ink)' }}>Nearest Fuel Station</span>
-                    <input
-                      type="text"
-                      placeholder="Station name"
-                      value={nearbyServices.fuel?.name || ''}
-                      onChange={(e) =>
-                        setNearbyServices({
-                          ...nearbyServices,
-                          fuel: { ...nearbyServices.fuel, name: e.target.value },
-                        })
-                      }
-                      style={{ width: '100%', border: '1px solid var(--line)', padding: '5px 8px', fontSize: '11px', marginTop: '2px' }}
-                    />
-                    <div style={{ display: 'flex', gap: '4px', marginTop: '4px' }}>
-                      <input
-                        type="number"
-                        placeholder="Dist (km)"
-                        value={nearbyServices.fuel?.distance_km ?? ''}
-                        onChange={(e) =>
-                          setNearbyServices({
-                            ...nearbyServices,
-                            fuel: { ...nearbyServices.fuel, distance_km: e.target.value === '' ? '' : parseFloat(e.target.value) },
-                          })
-                        }
-                        style={{ width: '50%', border: '1px solid var(--line)', padding: '5px 8px', fontSize: '11px' }}
-                      />
-                      <input
-                        type="text"
-                        placeholder="Phone"
-                        value={nearbyServices.fuel?.phone || ''}
-                        onChange={(e) =>
-                          setNearbyServices({
-                            ...nearbyServices,
-                            fuel: { ...nearbyServices.fuel, phone: e.target.value },
-                          })
-                        }
-                        style={{ width: '50%', border: '1px solid var(--line)', padding: '5px 8px', fontSize: '11px' }}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ink)' }}>Nearest ATM / Bank</span>
-                    <input
-                      type="text"
-                      placeholder="ATM / Bank name"
-                      value={nearbyServices.atm?.name || ''}
-                      onChange={(e) =>
-                        setNearbyServices({
-                          ...nearbyServices,
-                          atm: { ...nearbyServices.atm, name: e.target.value },
-                        })
-                      }
-                      style={{ width: '100%', border: '1px solid var(--line)', padding: '5px 8px', fontSize: '11px', marginTop: '2px' }}
-                    />
-                    <input
-                      type="number"
-                      placeholder="Dist (km)"
-                      value={nearbyServices.atm?.distance_km ?? ''}
-                      onChange={(e) =>
-                        setNearbyServices({
-                          ...nearbyServices,
-                          atm: { ...nearbyServices.atm, distance_km: e.target.value === '' ? '' : parseFloat(e.target.value) },
-                        })
-                      }
-                      style={{ width: '100%', border: '1px solid var(--line)', padding: '5px 8px', fontSize: '11px', marginTop: '4px' }}
-                    />
-                  </div>
-
-                  <div>
-                    <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ink)' }}>Nearest Pharmacy</span>
-                    <input
-                      type="text"
-                      placeholder="Medical store name"
-                      value={nearbyServices.pharmacy?.name || ''}
-                      onChange={(e) =>
-                        setNearbyServices({
-                          ...nearbyServices,
-                          pharmacy: { ...nearbyServices.pharmacy, name: e.target.value },
-                        })
-                      }
-                      style={{ width: '100%', border: '1px solid var(--line)', padding: '5px 8px', fontSize: '11px', marginTop: '2px' }}
-                    />
-                    <div style={{ display: 'flex', gap: '4px', marginTop: '4px' }}>
-                      <input
-                        type="number"
-                        placeholder="Dist (km)"
-                        value={nearbyServices.pharmacy?.distance_km ?? ''}
-                        onChange={(e) =>
-                          setNearbyServices({
-                            ...nearbyServices,
-                            pharmacy: { ...nearbyServices.pharmacy, distance_km: e.target.value === '' ? '' : parseFloat(e.target.value) },
-                          })
-                        }
-                        style={{ width: '50%', border: '1px solid var(--line)', padding: '5px 8px', fontSize: '11px' }}
-                      />
-                      <input
-                        type="text"
-                        placeholder="Phone"
-                        value={nearbyServices.pharmacy?.phone || ''}
-                        onChange={(e) =>
-                          setNearbyServices({
-                            ...nearbyServices,
-                            pharmacy: { ...nearbyServices.pharmacy, phone: e.target.value },
-                          })
-                        }
-                        style={{ width: '50%', border: '1px solid var(--line)', padding: '5px 8px', fontSize: '11px' }}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ink)' }}>Nearest Hospital</span>
-                    <input
-                      type="text"
-                      placeholder="Hospital name"
-                      value={nearbyServices.hospital?.name || ''}
-                      onChange={(e) =>
-                        setNearbyServices({
-                          ...nearbyServices,
-                          hospital: { ...nearbyServices.hospital, name: e.target.value },
-                        })
-                      }
-                      style={{ width: '100%', border: '1px solid var(--line)', padding: '5px 8px', fontSize: '11px', marginTop: '2px' }}
-                    />
-                    <div style={{ display: 'flex', gap: '4px', marginTop: '4px' }}>
-                      <input
-                        type="number"
-                        placeholder="Dist (km)"
-                        value={nearbyServices.hospital?.distance_km ?? ''}
-                        onChange={(e) =>
-                          setNearbyServices({
-                            ...nearbyServices,
-                            hospital: { ...nearbyServices.hospital, distance_km: e.target.value === '' ? '' : parseFloat(e.target.value) },
-                          })
-                        }
-                        style={{ width: '50%', border: '1px solid var(--line)', padding: '5px 8px', fontSize: '11px' }}
-                      />
-                      <input
-                        type="text"
-                        placeholder="Hospital phone"
-                        value={nearbyServices.hospital?.phone || ''}
-                        onChange={(e) =>
-                          setNearbyServices({
-                            ...nearbyServices,
-                            hospital: { ...nearbyServices.hospital, phone: e.target.value },
-                          })
-                        }
-                        style={{ width: '50%', border: '1px solid var(--line)', padding: '5px 8px', fontSize: '11px' }}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ink)' }}>Nearest Police Station</span>
-                    <input
-                      type="text"
-                      placeholder="Police station name"
-                      value={nearbyServices.police?.name || ''}
-                      onChange={(e) =>
-                        setNearbyServices({
-                          ...nearbyServices,
-                          police: { ...nearbyServices.police, name: e.target.value },
-                        })
-                      }
-                      style={{ width: '100%', border: '1px solid var(--line)', padding: '5px 8px', fontSize: '11px', marginTop: '2px' }}
-                    />
-                    <div style={{ display: 'flex', gap: '4px', marginTop: '4px' }}>
-                      <input
-                        type="number"
-                        placeholder="Dist (km)"
-                        value={nearbyServices.police?.distance_km ?? ''}
-                        onChange={(e) =>
-                          setNearbyServices({
-                            ...nearbyServices,
-                            police: { ...nearbyServices.police, distance_km: e.target.value === '' ? '' : parseFloat(e.target.value) },
-                          })
-                        }
-                        style={{ width: '50%', border: '1px solid var(--line)', padding: '5px 8px', fontSize: '11px' }}
-                      />
-                      <input
-                        type="text"
-                        placeholder="Police phone"
-                        value={nearbyServices.police?.phone || ''}
-                        onChange={(e) =>
-                          setNearbyServices({
-                            ...nearbyServices,
-                            police: { ...nearbyServices.police, phone: e.target.value },
-                          })
-                        }
-                        style={{ width: '50%', border: '1px solid var(--line)', padding: '5px 8px', fontSize: '11px' }}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ink)' }}>Nearest Grocery / Store</span>
-                    <input
-                      type="text"
-                      placeholder="Store name"
-                      value={nearbyServices.grocery?.name || ''}
-                      onChange={(e) =>
-                        setNearbyServices({
-                          ...nearbyServices,
-                          grocery: { ...nearbyServices.grocery, name: e.target.value },
-                        })
-                      }
-                      style={{ width: '100%', border: '1px solid var(--line)', padding: '5px 8px', fontSize: '11px', marginTop: '2px' }}
-                    />
-                    <input
-                      type="number"
-                      placeholder="Dist (km)"
-                      value={nearbyServices.grocery?.distance_km ?? ''}
-                      onChange={(e) =>
-                        setNearbyServices({
-                          ...nearbyServices,
-                          grocery: { ...nearbyServices.grocery, distance_km: e.target.value === '' ? '' : parseFloat(e.target.value) },
-                        })
-                      }
-                      style={{ width: '100%', border: '1px solid var(--line)', padding: '5px 8px', fontSize: '11px', marginTop: '4px' }}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Seasonal Crops Picker */}
-              <div style={{ marginBottom: '18px' }}>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--ink)', marginBottom: '6px' }}>
-                  {t('farmModal.seasonalCropsHeading')}
-                </label>
-                <div
-                  style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: '6px',
-                    maxHeight: '130px',
-                    overflowY: 'auto',
-                    border: '1px solid var(--line)',
-                    padding: '8px',
-                    background: '#fcfdfb',
-                  }}
-                >
-                  {availableCrops.map((crop) => {
-                    const isSelected = selectedCropIds.includes(crop.id)
-                    return (
-                      <button
-                        key={crop.id}
-                        type="button"
-                        onClick={() => {
-                          if (isSelected) {
-                            setSelectedCropIds(selectedCropIds.filter((id) => id !== crop.id))
-                          } else {
-                            setSelectedCropIds([...selectedCropIds, crop.id])
-                          }
-                        }}
-                        style={{
-                          padding: '4px 8px',
-                          fontSize: '11px',
-                          fontWeight: isSelected ? 700 : 500,
-                          background: isSelected ? 'var(--forest)' : '#ffffff',
-                          color: isSelected ? '#ffffff' : 'var(--ink)',
-                          border: '1px solid',
-                          borderColor: isSelected ? 'var(--forest)' : 'var(--line)',
-                          borderRadius: '2px',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {crop.name} ({crop.region})
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-
-              {/* Location Picker with Leaflet Map */}
-              <div style={{ marginBottom: '20px' }}>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--ink)', marginBottom: '4px' }}>
-                  {t('farmModal.geolocationHeading')}
-                </label>
-                <LocationPicker
-                  lat={lat}
-                  lng={lng}
-                  onChange={(newLat, newLng) => {
-                    setLat(newLat)
-                    setLng(newLng)
-                  }}
-                />
-              </div>
-
-              {/* Published toggle */}
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', fontWeight: 700, color: 'var(--ink)', margin: '14px 0 20px', cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={published}
-                  onChange={(e) => setPublished(e.target.checked)}
-                  style={{ accentColor: 'var(--forest)' }}
-                />
-                {t('farmModal.publishedImmediate')}
-              </label>
-
-              {/* Submit */}
-              <button
-                type="submit"
-                disabled={listingSubmitting}
-                className="primary-btn"
-                style={{ width: '100%', padding: '12px', fontSize: '13px' }}
-              >
-                {listingSubmitting ? t('farmModal.savingListing') : editingFarmId ? t('farmModal.updateListing') : t('farmModal.createListing')}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
+      <FarmListingModal
+        isOpen={isListingModalOpen}
+        onClose={() => setIsListingModalOpen(false)}
+        editingFarmId={editingFarmId}
+        listingStep={listingStep}
+        setListingStep={setListingStep}
+        onNextStep={handleNextListingStep}
+        onSubmit={handleSaveListing}
+        listingSubmitting={listingSubmitting}
+        listingFormError={listingFormError}
+        name={name}
+        setName={setName}
+        place={place}
+        setPlace={setPlace}
+        region={region}
+        setRegion={setRegion}
+        description={description}
+        setDescription={setDescription}
+        priceRupees={priceRupees}
+        setPriceRupees={setPriceRupees}
+        allowsDayVisit={allowsDayVisit}
+        setAllowsDayVisit={setAllowsDayVisit}
+        dayVisitPriceRupees={dayVisitPriceRupees}
+        setDayVisitPriceRupees={setDayVisitPriceRupees}
+        dayVisitStart={dayVisitStart}
+        setDayVisitStart={setDayVisitStart}
+        dayVisitEnd={dayVisitEnd}
+        setDayVisitEnd={setDayVisitEnd}
+        maxGuests={maxGuests}
+        setMaxGuests={setMaxGuests}
+        tagsInput={tagsInput}
+        setTagsInput={setTagsInput}
+        hostName={hostName}
+        setHostName={setHostName}
+        hostPhone={hostPhone}
+        setHostPhone={setHostPhone}
+        landmarkNote={landmarkNote}
+        setLandmarkNote={setLandmarkNote}
+        directionsSteps={directionsSteps}
+        setDirectionsSteps={setDirectionsSteps}
+        landmarks={landmarks}
+        setLandmarks={setLandmarks}
+        nearbyServices={nearbyServices}
+        setNearbyServices={setNearbyServices}
+        availableCrops={availableCrops}
+        selectedCropIds={selectedCropIds}
+        setSelectedCropIds={setSelectedCropIds}
+        imageUrl={imageUrl}
+        setImageUrl={setImageUrl}
+        galleryImages={galleryImages}
+        setGalleryImages={setGalleryImages}
+        additionalImageUrl={additionalImageUrl}
+        setAdditionalImageUrl={setAdditionalImageUrl}
+        isUploadingImages={isUploadingImages}
+        onMultipleFilesUpload={handleMultipleFilesUpload}
+        onAddImageUrl={handleAddImageUrl}
+        onRemoveGalleryImage={handleRemoveGalleryImage}
+        lat={lat}
+        lng={lng}
+        onLocationChange={(newLat, newLng) => {
+          setLat(newLat)
+          setLng(newLng)
+        }}
+        published={published}
+        setPublished={setPublished}
+      />
 
       {/* Add Product Modal */}
       {isProductModalOpen && (
@@ -2452,8 +1597,8 @@ export default function DashboardPage() {
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(15, 35, 27, 0.7)',
-            backdropFilter: 'blur(3px)',
+            background: 'rgba(15, 35, 27, 0.62)',
+            backdropFilter: 'blur(6px)',
             zIndex: 10000,
             display: 'grid',
             placeItems: 'center',
@@ -2464,10 +1609,11 @@ export default function DashboardPage() {
             style={{
               background: '#ffffff',
               border: '1px solid var(--line)',
+              borderRadius: '20px',
               maxWidth: '460px',
               width: '100%',
-              padding: '24px 22px',
-              boxShadow: '0 20px 45px rgba(23, 53, 43, 0.25)',
+              padding: '26px 24px',
+              boxShadow: '0 24px 60px rgba(15, 35, 27, 0.24)',
               position: 'relative',
             }}
           >
@@ -2476,7 +1622,7 @@ export default function DashboardPage() {
                 <p className="section-kicker" style={{ margin: '0 0 2px' }}>
                   {t('productModal.kicker')}
                 </p>
-                <h3 style={{ fontSize: '18px', fontWeight: 800, margin: 0, color: 'var(--ink)' }}>
+                <h3 style={{ fontSize: '19px', fontWeight: 800, margin: 0, color: 'var(--ink)' }}>
                   {t('productModal.heading')}
                 </h3>
               </div>
@@ -2484,9 +1630,17 @@ export default function DashboardPage() {
                 type="button"
                 onClick={() => setIsProductModalOpen(false)}
                 aria-label={t('farmModal.close')}
-                style={{ padding: '4px', color: 'var(--muted)' }}
+                style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '999px',
+                  background: '#f3f6f1',
+                  color: 'var(--muted)',
+                  display: 'grid',
+                  placeItems: 'center',
+                }}
               >
-                <X size={18} />
+                <X size={17} />
               </button>
             </div>
 
@@ -2495,8 +1649,9 @@ export default function DashboardPage() {
                 style={{
                   background: '#fdf2f2',
                   border: '1px solid #f2c8c8',
+                  borderRadius: '12px',
                   color: '#992222',
-                  padding: '8px 12px',
+                  padding: '9px 12px',
                   fontSize: '12px',
                   marginBottom: '14px',
                 }}
@@ -2507,12 +1662,12 @@ export default function DashboardPage() {
 
             <form onSubmit={handleCreateProduct}>
               {farms.length > 1 && (
-                <label style={{ display: 'block', fontSize: '11.5px', color: 'var(--muted)', marginBottom: '10px' }}>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--muted)', marginBottom: '12px' }}>
                   {t('productModal.pickupFarm')}
                   <select
                     value={productFarmId}
                     onChange={(e) => setProductFarmId(e.target.value)}
-                    style={{ width: '100%', border: '1px solid var(--line)', padding: '8px', fontSize: '12.5px', marginTop: '3px' }}
+                    style={{ width: '100%', border: '1px solid var(--line)', borderRadius: '10px', padding: '9px 11px', fontSize: '13px', marginTop: '5px', background: '#fff' }}
                   >
                     {farms.map((f) => (
                       <option key={f.id} value={f.id}>
@@ -2523,7 +1678,7 @@ export default function DashboardPage() {
                 </label>
               )}
 
-              <label style={{ display: 'block', fontSize: '11.5px', color: 'var(--muted)', marginBottom: '10px' }}>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--muted)', marginBottom: '12px' }}>
                 {t('productModal.nameLabel')}
                 <input
                   required
@@ -2531,23 +1686,23 @@ export default function DashboardPage() {
                   value={productName}
                   onChange={(e) => setProductName(e.target.value)}
                   placeholder={t('productModal.namePlaceholder')}
-                  style={{ width: '100%', border: '1px solid var(--line)', padding: '8px', fontSize: '12.5px', marginTop: '3px' }}
+                  style={{ width: '100%', border: '1px solid var(--line)', borderRadius: '10px', padding: '9px 11px', fontSize: '13px', marginTop: '5px' }}
                 />
               </label>
 
-              <label style={{ display: 'block', fontSize: '11.5px', color: 'var(--muted)', marginBottom: '10px' }}>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--muted)', marginBottom: '12px' }}>
                 {t('productModal.detailLabel')}
                 <input
                   type="text"
                   value={productDetail}
                   onChange={(e) => setProductDetail(e.target.value)}
                   placeholder={t('productModal.detailPlaceholder')}
-                  style={{ width: '100%', border: '1px solid var(--line)', padding: '8px', fontSize: '12.5px', marginTop: '3px' }}
+                  style={{ width: '100%', border: '1px solid var(--line)', borderRadius: '10px', padding: '9px 11px', fontSize: '13px', marginTop: '5px' }}
                 />
               </label>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
-                <label style={{ fontSize: '11.5px', color: 'var(--muted)' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '12px' }}>
+                <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)' }}>
                   {t('productModal.unitLabel')}
                   <input
                     required
@@ -2555,24 +1710,28 @@ export default function DashboardPage() {
                     value={productUnit}
                     onChange={(e) => setProductUnit(e.target.value)}
                     placeholder={t('productModal.unitPlaceholder')}
-                    style={{ width: '100%', border: '1px solid var(--line)', padding: '8px', fontSize: '12.5px', marginTop: '3px' }}
+                    style={{ width: '100%', border: '1px solid var(--line)', borderRadius: '10px', padding: '9px 11px', fontSize: '13px', marginTop: '5px' }}
                   />
                 </label>
 
-                <label style={{ fontSize: '11.5px', color: 'var(--muted)' }}>
+                <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--muted)' }}>
                   {t('productModal.priceLabel')}
-                  <input
-                    required
-                    type="number"
-                    value={productPricePaise}
-                    onChange={(e) => setProductPricePaise(Number(e.target.value))}
-                    placeholder={t('productModal.pricePlaceholder')}
-                    style={{ width: '100%', border: '1px solid var(--line)', padding: '8px', fontSize: '12.5px', marginTop: '3px' }}
-                  />
+                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center', marginTop: '5px' }}>
+                    <span style={{ position: 'absolute', left: '11px', color: 'var(--forest)', fontWeight: 700, fontSize: '13px', pointerEvents: 'none' }}>₹</span>
+                    <input
+                      required
+                      type="number"
+                      min={1}
+                      value={productPriceRupees}
+                      onChange={(e) => setProductPriceRupees(e.target.value === '' ? '' : Number(e.target.value))}
+                      placeholder={t('productModal.pricePlaceholder')}
+                      style={{ width: '100%', border: '1px solid var(--line)', borderRadius: '10px', padding: '9px 11px 9px 25px', fontSize: '13px' }}
+                    />
+                  </div>
                 </label>
               </div>
 
-              <label style={{ display: 'block', fontSize: '11.5px', color: 'var(--muted)', marginBottom: '16px' }}>
+              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--muted)', marginBottom: '18px' }}>
                 {t('productModal.stockLabel')}
                 <input
                   required
@@ -2580,7 +1739,7 @@ export default function DashboardPage() {
                   min={0}
                   value={productStock}
                   onChange={(e) => setProductStock(Number(e.target.value))}
-                  style={{ width: '100%', border: '1px solid var(--line)', padding: '8px', fontSize: '12.5px', marginTop: '3px' }}
+                  style={{ width: '100%', border: '1px solid var(--line)', borderRadius: '10px', padding: '9px 11px', fontSize: '13px', marginTop: '5px' }}
                 />
               </label>
 
@@ -2588,7 +1747,7 @@ export default function DashboardPage() {
                 type="submit"
                 disabled={productSubmitting}
                 className="primary-btn"
-                style={{ width: '100%', padding: '10px', fontSize: '12.5px' }}
+                style={{ width: '100%', padding: '11px', fontSize: '13px', borderRadius: '10px' }}
               >
                 {productSubmitting ? t('productModal.saving') : t('productModal.submit')}
               </button>
