@@ -30,7 +30,7 @@ import {
 import { formatRupees } from '@/lib/money'
 import { TelegramConnect } from '@/components/TelegramConnect'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
-import { FarmListingModal } from '@/components/FarmListingModal'
+import { FarmListingModal, type ListingWizardStep } from '@/components/FarmListingModal'
 import { useTranslations, useLocale } from 'next-intl'
 import dynamic from 'next/dynamic'
 
@@ -126,7 +126,7 @@ export default function DashboardPage() {
 
   // Listing modal state
   const [isListingModalOpen, setIsListingModalOpen] = useState(false)
-  const [listingStep, setListingStep] = useState<1 | 2 | 3>(1)
+  const [listingStep, setListingStep] = useState<ListingWizardStep>(1)
   const [editingFarmId, setEditingFarmId] = useState<string | null>(null)
   const [listingSubmitting, setListingSubmitting] = useState(false)
   const [listingFormError, setListingFormError] = useState<string | null>(null)
@@ -135,14 +135,16 @@ export default function DashboardPage() {
   const [name, setName] = useState('')
   const [place, setPlace] = useState('')
   const [region, setRegion] = useState('Maharashtra')
-  const [description, setDescription] = useState('')
+  const [farmStory, setFarmStory] = useState('')
+  const [farmActivities, setFarmActivities] = useState('')
+  const [farmMeals, setFarmMeals] = useState('')
+  const [farmRooms, setFarmRooms] = useState('')
   const [priceRupees, setPriceRupees] = useState<number | ''>(2500)
   const [allowsDayVisit, setAllowsDayVisit] = useState(false)
   const [dayVisitPriceRupees, setDayVisitPriceRupees] = useState<number | ''>(850)
   const [dayVisitStart, setDayVisitStart] = useState('09:00')
   const [dayVisitEnd, setDayVisitEnd] = useState('17:00')
   const [maxGuests, setMaxGuests] = useState(4)
-  const [tagsInput, setTagsInput] = useState('organic, family, harvest')
   const [hostName, setHostName] = useState('')
   const [hostPhone, setHostPhone] = useState('')
   const [landmarkNote, setLandmarkNote] = useState('')
@@ -162,11 +164,8 @@ export default function DashboardPage() {
     police?: { name?: string; distance_km?: number | ''; phone?: string }
   }>({})
   const [selectedCropIds, setSelectedCropIds] = useState<string[]>([])
-  const [imageUrl, setImageUrl] = useState(
-    'https://i.ibb.co/CsKRHJv0/images.jpg',
-  )
+  const [imageUrl, setImageUrl] = useState('')
   const [galleryImages, setGalleryImages] = useState<string[]>([])
-  const [additionalImageUrl, setAdditionalImageUrl] = useState('')
   const [isUploadingImages, setIsUploadingImages] = useState(false)
   const [lat, setLat] = useState(17.0016)
   const [lng, setLng] = useState(73.312)
@@ -305,6 +304,33 @@ export default function DashboardPage() {
     }
   }, [loadTouristData])
 
+  const composeFullDescription = () => {
+    const sections = [
+      farmStory.trim(),
+      farmActivities.trim() ? `Crops & Activities: ${farmActivities.trim()}` : '',
+      farmMeals.trim() ? `Meals & Food: ${farmMeals.trim()}` : '',
+      farmRooms.trim() ? `Stay & Comfort: ${farmRooms.trim()}` : '',
+    ].filter(Boolean)
+    return sections.join('\n\n')
+  }
+
+  const parseExistingDescription = (raw: string) => {
+    const text = (raw || '').trim()
+    const actMatch = text.match(/Crops & Activities:\s*([^\n]+(?:\n(?!Meals & Food:|Stay & Comfort:)[^\n]+)*)/i)
+    const mealMatch = text.match(/Meals & Food:\s*([^\n]+(?:\n(?!Stay & Comfort:)[^\n]+)*)/i)
+    const roomMatch = text.match(/Stay & Comfort:\s*([\s\S]+)$/i)
+    if (actMatch || mealMatch || roomMatch) {
+      const storyPart = text.split(/Crops & Activities:|Meals & Food:|Stay & Comfort:/i)[0]?.trim() || ''
+      return {
+        story: storyPart,
+        activities: actMatch?.[1]?.trim() || '',
+        meals: mealMatch?.[1]?.trim() || '',
+        rooms: roomMatch?.[1]?.trim() || '',
+      }
+    }
+    return { story: text, activities: '', meals: '', rooms: '' }
+  }
+
   // Open Create Listing modal
   const openCreateListing = () => {
     setEditingFarmId(null)
@@ -312,14 +338,16 @@ export default function DashboardPage() {
     setName('')
     setPlace('')
     setRegion('Maharashtra')
-    setDescription('')
+    setFarmStory('')
+    setFarmActivities('')
+    setFarmMeals('')
+    setFarmRooms('')
     setPriceRupees(2500)
     setAllowsDayVisit(false)
     setDayVisitPriceRupees(850)
     setDayVisitStart('09:00')
     setDayVisitEnd('17:00')
     setMaxGuests(4)
-    setTagsInput('organic, family, harvest')
     const initialHost = data?.profile?.full_name && !/jbehd/i.test(data.profile.full_name) ? data.profile.full_name : 'Rajesh Patil'
     setHostName(initialHost)
     setHostPhone(data?.profile?.phone || '+919800000002')
@@ -331,9 +359,8 @@ export default function DashboardPage() {
     setLandmarks([])
     setNearbyServices({})
     setSelectedCropIds([])
-    setImageUrl('https://i.ibb.co/CsKRHJv0/images.jpg')
-    setGalleryImages(['https://i.ibb.co/CsKRHJv0/images.jpg'])
-    setAdditionalImageUrl('')
+    setImageUrl('')
+    setGalleryImages([])
     setLat(17.0016)
     setLng(73.312)
     setPublished(true)
@@ -348,14 +375,17 @@ export default function DashboardPage() {
     setName(farm.name || '')
     setPlace(farm.place || '')
     setRegion(farm.region || 'Maharashtra')
-    setDescription(farm.description || '')
+    const parsedDesc = parseExistingDescription(farm.description || '')
+    setFarmStory(parsedDesc.story)
+    setFarmActivities(parsedDesc.activities)
+    setFarmMeals(parsedDesc.meals)
+    setFarmRooms(parsedDesc.rooms)
     setPriceRupees(farm.price_paise ? Math.round(Number(farm.price_paise) / 100) : 2000)
     setAllowsDayVisit(Boolean(farm.allows_day_visit))
     setDayVisitPriceRupees(farm.day_visit_price_paise ? Math.round(Number(farm.day_visit_price_paise) / 100) : 800)
     setDayVisitStart(farm.day_visit_start ? farm.day_visit_start.slice(0, 5) : '09:00')
     setDayVisitEnd(farm.day_visit_end ? farm.day_visit_end.slice(0, 5) : '17:00')
     setMaxGuests(farm.max_guests || 4)
-    setTagsInput(Array.isArray(farm.tags) ? farm.tags.join(', ') : '')
     const editHost = farm.host_name && !/jbehd/i.test(farm.host_name)
       ? farm.host_name
       : (data?.profile?.full_name && !/jbehd/i.test(data.profile.full_name) ? data.profile.full_name : 'Rajesh Patil')
@@ -385,7 +415,6 @@ export default function DashboardPage() {
       ? farm.images
       : (farmPrimaryImage ? [farmPrimaryImage] : [])
     setGalleryImages(existingImgs)
-    setAdditionalImageUrl('')
     setLat(Number(farm.lat) || 17.0016)
     setLng(Number(farm.lng) || 73.312)
     setPublished(farm.published !== false)
@@ -396,85 +425,97 @@ export default function DashboardPage() {
   const handleNextListingStep = () => {
     setListingFormError(null)
     if (listingStep === 1) {
-      if (
-        name.trim().length < 3 ||
-        place.trim().length < 2 ||
-        description.trim().length < 10 ||
-        !priceRupees ||
-        Number(priceRupees) <= 0
-      ) {
-        setListingFormError(t('farmModal.basicsRequiredError'))
+      if (name.trim().length < 3 || !region.trim()) {
+        setListingFormError(t('farmModal.step1Error'))
         return
       }
       setListingStep(2)
       return
     }
     if (listingStep === 2) {
+      if (place.trim().length < 2 || !priceRupees || Number(priceRupees) <= 0 || maxGuests < 1) {
+        setListingFormError(t('farmModal.step2Error'))
+        return
+      }
       setListingStep(3)
+      return
+    }
+    if (listingStep === 3) {
+      if (
+        farmStory.trim().length < 8 ||
+        farmActivities.trim().length < 5 ||
+        farmMeals.trim().length < 5 ||
+        farmRooms.trim().length < 5
+      ) {
+        setListingFormError(t('farmModal.step3Error'))
+        return
+      }
+      setListingStep(4)
+      return
+    }
+    if (listingStep === 4) {
+      if (galleryImages.length === 0) {
+        setListingFormError(t('farmModal.step4Error'))
+        return
+      }
+      setListingStep(5)
     }
   }
 
-  // Handle uploading multiple image files via FileReader
-  const handleMultipleFilesUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const compressImageFile = (file: File): Promise<string> =>
+    new Promise((resolve) => {
+      const reader = new FileReader()
+      reader.onload = (event) => {
+        const dataUrl = event.target?.result as string
+        if (!dataUrl) return resolve('')
+        const img = new Image()
+        img.onload = () => {
+          const maxWidth = 1200
+          const scale = img.width > maxWidth ? maxWidth / img.width : 1
+          const canvas = document.createElement('canvas')
+          canvas.width = Math.round(img.width * scale)
+          canvas.height = Math.round(img.height * scale)
+          const ctx = canvas.getContext('2d')
+          if (!ctx) return resolve(dataUrl)
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+          resolve(canvas.toDataURL('image/jpeg', 0.78))
+        }
+        img.onerror = () => resolve(dataUrl)
+        img.src = dataUrl
+      }
+      reader.onerror = () => resolve('')
+      reader.readAsDataURL(file)
+    })
+
+  // Handle uploading multiple image files from device with lightweight compression
+  const handleMultipleFilesUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
     if (!files || files.length === 0) return
     setIsUploadingImages(true)
-    const fileList = Array.from(files)
-    let processed = 0
-    const loadedDataUrls: string[] = []
-
-    fileList.forEach((file) => {
-      const reader = new FileReader()
-      reader.onload = (event) => {
-        const result = event.target?.result as string
-        if (result) loadedDataUrls.push(result)
-        processed++
-        if (processed === fileList.length) {
-          setGalleryImages((prev) => {
-            const updated = [...prev, ...loadedDataUrls]
-            if (!imageUrl && updated.length > 0) {
-              setImageUrl(updated[0])
-            }
-            return updated
-          })
-          setIsUploadingImages(false)
-        }
+    setListingFormError(null)
+    try {
+      const loadedDataUrls = (await Promise.all(Array.from(files).map(compressImageFile))).filter(Boolean)
+      if (loadedDataUrls.length > 0) {
+        setGalleryImages((prev) => {
+          const updated = [...prev, ...loadedDataUrls]
+          if (!imageUrl && updated.length > 0) {
+            setImageUrl(updated[0])
+          }
+          return updated
+        })
       }
-      reader.onerror = () => {
-        processed++
-        if (processed === fileList.length) {
-          setGalleryImages((prev) => [...prev, ...loadedDataUrls])
-          setIsUploadingImages(false)
-        }
-      }
-      reader.readAsDataURL(file)
-    })
-    e.target.value = ''
-  }
-
-  // Handle adding an image URL to gallery
-  const handleAddImageUrl = () => {
-    const trimmed = additionalImageUrl.trim()
-    if (!trimmed) return
-    const formatted = trimmed.includes('ibb.co/R4TRDhPH')
-      ? 'https://i.ibb.co/CsKRHJv0/images.jpg'
-      : trimmed
-    if (!galleryImages.includes(formatted)) {
-      setGalleryImages((prev) => {
-        const updated = [...prev, formatted]
-        if (!imageUrl) setImageUrl(formatted)
-        return updated
-      })
+    } finally {
+      setIsUploadingImages(false)
+      e.target.value = ''
     }
-    setAdditionalImageUrl('')
   }
 
   // Handle removing an image from gallery
   const handleRemoveGalleryImage = (indexToRemove: number) => {
     setGalleryImages((prev) => {
       const updated = prev.filter((_, idx) => idx !== indexToRemove)
-      if (imageUrl === prev[indexToRemove] && updated.length > 0) {
-        setImageUrl(updated[0])
+      if (imageUrl === prev[indexToRemove]) {
+        setImageUrl(updated[0] || '')
       }
       return updated
     })
@@ -484,12 +525,17 @@ export default function DashboardPage() {
   const handleSaveListing = async (e: React.FormEvent) => {
     e.preventDefault()
     setListingFormError(null)
-    setListingSubmitting(true)
 
-    const tagsArray = tagsInput
-      .split(',')
-      .map((t) => t.trim().toLowerCase())
-      .filter((t) => t.length > 0)
+    if (landmarkNote.trim().length < 4) {
+      setListingFormError(t('farmModal.step5LandmarkError'))
+      return
+    }
+    if (galleryImages.length === 0) {
+      setListingFormError(t('farmModal.step4Error'))
+      return
+    }
+
+    setListingSubmitting(true)
 
     const cleanSteps = directionsSteps
       .map((s) => s.trim())
@@ -538,26 +584,25 @@ export default function DashboardPage() {
       } : undefined,
     }
 
-    const effectiveImageUrl = imageUrl.trim().includes('ibb.co/R4TRDhPH')
-      ? 'https://i.ibb.co/CsKRHJv0/images.jpg'
-      : (imageUrl.trim() || galleryImages[0] || 'https://i.ibb.co/CsKRHJv0/images.jpg')
-
+    const effectiveImageUrl = imageUrl.trim() || galleryImages[0]
     const cleanGallery = Array.from(
       new Set([effectiveImageUrl, ...galleryImages].filter(Boolean)),
     )
+
+    const composedDescription = composeFullDescription()
 
     const payload = {
       name: name.trim(),
       place: place.trim(),
       region: region.trim(),
-      description: description.trim(),
+      description: composedDescription,
       pricePaise: Math.round(Number(priceRupees || 0) * 100),
       allowsDayVisit,
       dayVisitPricePaise: allowsDayVisit && dayVisitPriceRupees ? Math.round(Number(dayVisitPriceRupees) * 100) : null,
       dayVisitStart: allowsDayVisit ? dayVisitStart : null,
       dayVisitEnd: allowsDayVisit ? dayVisitEnd : null,
       maxGuests: Number(maxGuests),
-      tags: tagsArray,
+      tags: [],
       hostName: hostName.trim(),
       hostPhone: hostPhone.trim(),
       landmarkNote: landmarkNote.trim(),
@@ -1534,14 +1579,14 @@ export default function DashboardPage() {
         listingFormError={listingFormError}
         name={name}
         setName={setName}
-        place={place}
-        setPlace={setPlace}
         region={region}
         setRegion={setRegion}
-        description={description}
-        setDescription={setDescription}
+        place={place}
+        setPlace={setPlace}
         priceRupees={priceRupees}
         setPriceRupees={setPriceRupees}
+        maxGuests={maxGuests}
+        setMaxGuests={setMaxGuests}
         allowsDayVisit={allowsDayVisit}
         setAllowsDayVisit={setAllowsDayVisit}
         dayVisitPriceRupees={dayVisitPriceRupees}
@@ -1550,14 +1595,30 @@ export default function DashboardPage() {
         setDayVisitStart={setDayVisitStart}
         dayVisitEnd={dayVisitEnd}
         setDayVisitEnd={setDayVisitEnd}
-        maxGuests={maxGuests}
-        setMaxGuests={setMaxGuests}
-        tagsInput={tagsInput}
-        setTagsInput={setTagsInput}
-        hostName={hostName}
-        setHostName={setHostName}
-        hostPhone={hostPhone}
-        setHostPhone={setHostPhone}
+        hostName={hostName || farmerName}
+        farmStory={farmStory}
+        setFarmStory={setFarmStory}
+        farmActivities={farmActivities}
+        setFarmActivities={setFarmActivities}
+        farmMeals={farmMeals}
+        setFarmMeals={setFarmMeals}
+        farmRooms={farmRooms}
+        setFarmRooms={setFarmRooms}
+        availableCrops={availableCrops}
+        selectedCropIds={selectedCropIds}
+        setSelectedCropIds={setSelectedCropIds}
+        imageUrl={imageUrl}
+        setImageUrl={setImageUrl}
+        galleryImages={galleryImages}
+        isUploadingImages={isUploadingImages}
+        onMultipleFilesUpload={handleMultipleFilesUpload}
+        onRemoveGalleryImage={handleRemoveGalleryImage}
+        lat={lat}
+        lng={lng}
+        onLocationChange={(newLat, newLng) => {
+          setLat(newLat)
+          setLng(newLng)
+        }}
         landmarkNote={landmarkNote}
         setLandmarkNote={setLandmarkNote}
         directionsSteps={directionsSteps}
@@ -1566,25 +1627,6 @@ export default function DashboardPage() {
         setLandmarks={setLandmarks}
         nearbyServices={nearbyServices}
         setNearbyServices={setNearbyServices}
-        availableCrops={availableCrops}
-        selectedCropIds={selectedCropIds}
-        setSelectedCropIds={setSelectedCropIds}
-        imageUrl={imageUrl}
-        setImageUrl={setImageUrl}
-        galleryImages={galleryImages}
-        setGalleryImages={setGalleryImages}
-        additionalImageUrl={additionalImageUrl}
-        setAdditionalImageUrl={setAdditionalImageUrl}
-        isUploadingImages={isUploadingImages}
-        onMultipleFilesUpload={handleMultipleFilesUpload}
-        onAddImageUrl={handleAddImageUrl}
-        onRemoveGalleryImage={handleRemoveGalleryImage}
-        lat={lat}
-        lng={lng}
-        onLocationChange={(newLat, newLng) => {
-          setLat(newLat)
-          setLng(newLng)
-        }}
         published={published}
         setPublished={setPublished}
       />

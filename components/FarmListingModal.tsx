@@ -2,7 +2,17 @@
 
 import React from 'react'
 import dynamic from 'next/dynamic'
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Upload, X } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronDown,
+  ImagePlus,
+  MapPin,
+  ShieldCheck,
+  Upload,
+  X,
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 
@@ -13,7 +23,7 @@ const LocationPicker = dynamic(
     loading: () => (
       <div
         style={{
-          height: '240px',
+          height: '220px',
           background: '#eef2ec',
           border: '1px solid var(--line)',
           borderRadius: '14px',
@@ -56,6 +66,8 @@ const LANDMARK_TYPES = [
   'gate',
 ] as const
 
+export type ListingWizardStep = 1 | 2 | 3 | 4 | 5
+
 export interface LandmarkItem {
   name: string
   type: string
@@ -76,22 +88,24 @@ interface FarmListingModalProps {
   isOpen: boolean
   onClose: () => void
   editingFarmId: string | null
-  listingStep: 1 | 2 | 3
-  setListingStep: (step: 1 | 2 | 3) => void
+  listingStep: ListingWizardStep
+  setListingStep: (step: ListingWizardStep) => void
   onNextStep: () => void
   onSubmit: (e: React.FormEvent) => void
   listingSubmitting: boolean
   listingFormError: string | null
+  // Step 1
   name: string
   setName: (v: string) => void
-  place: string
-  setPlace: (v: string) => void
   region: string
   setRegion: (v: string) => void
-  description: string
-  setDescription: (v: string) => void
+  // Step 2
+  place: string
+  setPlace: (v: string) => void
   priceRupees: number | ''
   setPriceRupees: (v: number | '') => void
+  maxGuests: number
+  setMaxGuests: (v: number) => void
   allowsDayVisit: boolean
   setAllowsDayVisit: (v: boolean) => void
   dayVisitPriceRupees: number | ''
@@ -100,14 +114,30 @@ interface FarmListingModalProps {
   setDayVisitStart: (v: string) => void
   dayVisitEnd: string
   setDayVisitEnd: (v: string) => void
-  maxGuests: number
-  setMaxGuests: (v: number) => void
-  tagsInput: string
-  setTagsInput: (v: string) => void
   hostName: string
-  setHostName: (v: string) => void
-  hostPhone: string
-  setHostPhone: (v: string) => void
+  // Step 3 (Guided Story)
+  farmStory: string
+  setFarmStory: (v: string) => void
+  farmActivities: string
+  setFarmActivities: (v: string) => void
+  farmMeals: string
+  setFarmMeals: (v: string) => void
+  farmRooms: string
+  setFarmRooms: (v: string) => void
+  availableCrops: any[]
+  selectedCropIds: string[]
+  setSelectedCropIds: (v: string[]) => void
+  // Step 4 (Device Photos)
+  imageUrl: string
+  setImageUrl: (v: string) => void
+  galleryImages: string[]
+  isUploadingImages: boolean
+  onMultipleFilesUpload: (e: React.ChangeEvent<HTMLInputElement>) => void
+  onRemoveGalleryImage: (index: number) => void
+  // Step 5 (Location & Required Landmark)
+  lat: number
+  lng: number
+  onLocationChange: (lat: number, lng: number) => void
   landmarkNote: string
   setLandmarkNote: (v: string) => void
   directionsSteps: string[]
@@ -116,31 +146,15 @@ interface FarmListingModalProps {
   setLandmarks: (v: LandmarkItem[]) => void
   nearbyServices: NearbyServicesState
   setNearbyServices: (v: NearbyServicesState) => void
-  availableCrops: any[]
-  selectedCropIds: string[]
-  setSelectedCropIds: (v: string[]) => void
-  imageUrl: string
-  setImageUrl: (v: string) => void
-  galleryImages: string[]
-  setGalleryImages: React.Dispatch<React.SetStateAction<string[]>>
-  additionalImageUrl: string
-  setAdditionalImageUrl: (v: string) => void
-  isUploadingImages: boolean
-  onMultipleFilesUpload: (e: React.ChangeEvent<HTMLInputElement>) => void
-  onAddImageUrl: () => void
-  onRemoveGalleryImage: (index: number) => void
-  lat: number
-  lng: number
-  onLocationChange: (lat: number, lng: number) => void
   published: boolean
   setPublished: (v: boolean) => void
 }
 
 const inputStyle: React.CSSProperties = {
-  border: '1px solid var(--line)',
-  borderRadius: '10px',
-  padding: '10px 12px',
-  fontSize: '13px',
+  border: '1.5px solid var(--line)',
+  borderRadius: '12px',
+  padding: '12px 14px',
+  fontSize: '14px',
   background: '#ffffff',
   color: 'var(--ink)',
   width: '100%',
@@ -148,18 +162,18 @@ const inputStyle: React.CSSProperties = {
 
 const smallInputStyle: React.CSSProperties = {
   border: '1px solid var(--line)',
-  borderRadius: '9px',
-  padding: '7px 10px',
-  fontSize: '12px',
+  borderRadius: '10px',
+  padding: '8px 10px',
+  fontSize: '12.5px',
   background: '#ffffff',
   color: 'var(--ink)',
   width: '100%',
 }
 
 const labelStyle: React.CSSProperties = {
-  fontSize: '12px',
-  fontWeight: 600,
-  color: 'var(--muted)',
+  fontSize: '12.5px',
+  fontWeight: 700,
+  color: 'var(--ink)',
   display: 'flex',
   flexDirection: 'column',
   gap: '6px',
@@ -181,14 +195,14 @@ export function FarmListingModal(props: FarmListingModalProps) {
     listingFormError,
     name,
     setName,
-    place,
-    setPlace,
     region,
     setRegion,
-    description,
-    setDescription,
+    place,
+    setPlace,
     priceRupees,
     setPriceRupees,
+    maxGuests,
+    setMaxGuests,
     allowsDayVisit,
     setAllowsDayVisit,
     dayVisitPriceRupees,
@@ -197,14 +211,27 @@ export function FarmListingModal(props: FarmListingModalProps) {
     setDayVisitStart,
     dayVisitEnd,
     setDayVisitEnd,
-    maxGuests,
-    setMaxGuests,
-    tagsInput,
-    setTagsInput,
     hostName,
-    setHostName,
-    hostPhone,
-    setHostPhone,
+    farmStory,
+    setFarmStory,
+    farmActivities,
+    setFarmActivities,
+    farmMeals,
+    setFarmMeals,
+    farmRooms,
+    setFarmRooms,
+    availableCrops,
+    selectedCropIds,
+    setSelectedCropIds,
+    imageUrl,
+    setImageUrl,
+    galleryImages,
+    isUploadingImages,
+    onMultipleFilesUpload,
+    onRemoveGalleryImage,
+    lat,
+    lng,
+    onLocationChange,
     landmarkNote,
     setLandmarkNote,
     directionsSteps,
@@ -213,31 +240,35 @@ export function FarmListingModal(props: FarmListingModalProps) {
     setLandmarks,
     nearbyServices,
     setNearbyServices,
-    availableCrops,
-    selectedCropIds,
-    setSelectedCropIds,
-    imageUrl,
-    setImageUrl,
-    galleryImages,
-    setGalleryImages,
-    additionalImageUrl,
-    setAdditionalImageUrl,
-    isUploadingImages,
-    onMultipleFilesUpload,
-    onAddImageUrl,
-    onRemoveGalleryImage,
-    lat,
-    lng,
-    onLocationChange,
     published,
     setPublished,
   } = props
 
-  const steps: Array<{ id: 1 | 2 | 3; label: string }> = [
-    { id: 1, label: t('farmModal.stepBasics') },
-    { id: 2, label: t('farmModal.stepStayPhotos') },
-    { id: 3, label: t('farmModal.stepLocationExtras') },
-  ]
+  const TOTAL_STEPS = 5
+  const progressPct = Math.round((listingStep / TOTAL_STEPS) * 100)
+
+  const stepHeadings: Record<ListingWizardStep, { title: string; subtitle: string }> = {
+    1: {
+      title: editingFarmId ? t('farmModal.updateTitle', { name }) : t('farmModal.namaskarGreeting'),
+      subtitle: editingFarmId ? t('farmModal.step1EditSub') : t('farmModal.namaskarSubtitle'),
+    },
+    2: {
+      title: t('farmModal.step2Title'),
+      subtitle: t('farmModal.step2Subtitle'),
+    },
+    3: {
+      title: t('farmModal.step3Title'),
+      subtitle: t('farmModal.step3Subtitle'),
+    },
+    4: {
+      title: t('farmModal.step4Title'),
+      subtitle: t('farmModal.step4Subtitle'),
+    },
+    5: {
+      title: t('farmModal.step5Title'),
+      subtitle: t('farmModal.step5Subtitle'),
+    },
+  }
 
   return (
     <div
@@ -246,7 +277,7 @@ export function FarmListingModal(props: FarmListingModalProps) {
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(15, 35, 27, 0.62)',
+        background: 'rgba(15, 35, 27, 0.64)',
         backdropFilter: 'blur(6px)',
         zIndex: 10000,
         display: 'grid',
@@ -259,36 +290,41 @@ export function FarmListingModal(props: FarmListingModalProps) {
         style={{
           background: '#ffffff',
           border: '1px solid var(--line)',
-          borderRadius: '20px',
-          maxWidth: '700px',
+          borderRadius: '22px',
+          maxWidth: '640px',
           width: '100%',
           maxHeight: '90vh',
           overflowY: 'auto',
-          padding: '26px 26px 24px',
-          boxShadow: '0 24px 60px rgba(15, 35, 27, 0.24)',
+          padding: '24px 26px 22px',
+          boxShadow: '0 24px 64px rgba(15, 35, 27, 0.26)',
           position: 'relative',
         }}
       >
-        {/* Modal Header with built-in Regional Language Switcher */}
+        {/* Top Utility Bar: Progress label + Persistent Language Switcher + Close */}
         <div
           style={{
             display: 'flex',
             justifyContent: 'space-between',
-            alignItems: 'flex-start',
-            gap: '12px',
-            marginBottom: '18px',
+            alignItems: 'center',
+            gap: '10px',
+            marginBottom: '14px',
             flexWrap: 'wrap',
           }}
         >
-          <div style={{ flex: '1 1 240px' }}>
-            <p className="section-kicker" style={{ margin: '0 0 4px' }}>
-              {editingFarmId ? t('farmModal.editKicker') : t('farmModal.createKicker')} ·{' '}
-              {t('farmModal.stepProgress', { current: listingStep, total: 3 })}
-            </p>
-            <h2 style={{ fontSize: '22px', fontWeight: 800, margin: 0, color: 'var(--ink)', letterSpacing: '-0.4px' }}>
-              {editingFarmId ? t('farmModal.updateTitle', { name }) : t('farmModal.createTitle')}
-            </h2>
-          </div>
+          <span
+            style={{
+              fontSize: '11.5px',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.8px',
+              color: 'var(--forest)',
+              background: '#eaf3e8',
+              padding: '5px 11px',
+              borderRadius: '999px',
+            }}
+          >
+            {t('farmModal.stepProgress', { current: listingStep, total: TOTAL_STEPS })}
+          </span>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <LanguageSwitcher variant="pills" />
@@ -304,55 +340,52 @@ export function FarmListingModal(props: FarmListingModalProps) {
                 color: 'var(--muted)',
                 display: 'grid',
                 placeItems: 'center',
-                transition: 'background 0.15s ease',
               }}
             >
-              <X size={18} />
+              <X size={17} />
             </button>
           </div>
         </div>
 
-        {/* Clean 3-Step Pill Stepper */}
+        {/* Sleek Continuous Progress Bar */}
         <div
           style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3, 1fr)',
-            gap: '8px',
-            background: '#f5f8f3',
-            border: '1px solid var(--line)',
-            borderRadius: '14px',
-            padding: '5px',
-            marginBottom: '18px',
+            height: '6px',
+            width: '100%',
+            background: '#edf2eb',
+            borderRadius: '999px',
+            overflow: 'hidden',
+            marginBottom: '22px',
           }}
         >
-          {steps.map((s) => {
-            const isActive = listingStep === s.id
-            const isCompleted = listingStep > s.id
-            return (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => setListingStep(s.id)}
-                style={{
-                  padding: '9px 10px',
-                  borderRadius: '10px',
-                  fontSize: '12px',
-                  fontWeight: isActive ? 700 : 600,
-                  background: isActive ? 'var(--forest)' : isCompleted ? '#e4f0e1' : 'transparent',
-                  color: isActive ? '#ffffff' : isCompleted ? 'var(--forest)' : 'var(--muted)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                  transition: 'all 0.15s ease',
-                  cursor: 'pointer',
-                }}
-              >
-                {isCompleted && <Check size={13} />}
-                <span>{s.label}</span>
-              </button>
-            )
-          })}
+          <div
+            style={{
+              height: '100%',
+              width: `${progressPct}%`,
+              background: 'var(--forest)',
+              borderRadius: '999px',
+              transition: 'width 0.25s ease',
+            }}
+          />
+        </div>
+
+        {/* Conversational Step Heading */}
+        <div style={{ marginBottom: '20px' }}>
+          <h2
+            style={{
+              fontSize: listingStep === 1 ? '28px' : '22px',
+              fontWeight: 800,
+              margin: '0 0 6px',
+              color: 'var(--ink)',
+              letterSpacing: '-0.5px',
+              lineHeight: 1.2,
+            }}
+          >
+            {stepHeadings[listingStep].title}
+          </h2>
+          <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--muted)', lineHeight: 1.5 }}>
+            {stepHeadings[listingStep].subtitle}
+          </p>
         </div>
 
         {listingFormError && (
@@ -363,7 +396,7 @@ export function FarmListingModal(props: FarmListingModalProps) {
               borderRadius: '12px',
               color: '#992222',
               padding: '10px 14px',
-              fontSize: '12.5px',
+              fontSize: '13px',
               marginBottom: '16px',
             }}
           >
@@ -372,61 +405,72 @@ export function FarmListingModal(props: FarmListingModalProps) {
         )}
 
         <form onSubmit={onSubmit}>
-          {/* STEP 1: Basics & Pricing */}
+          {/* STEP 1: Namaskar! ONLY Farm Stay Name & Region */}
           {listingStep === 1 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '18px', padding: '4px 0 8px' }}>
+              <label style={labelStyle}>
+                {t('farmModal.nameLabel')}
+                <input
+                  required
+                  autoFocus
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      onNextStep()
+                    }
+                  }}
+                  placeholder={t('farmModal.namePlaceholder')}
+                  style={{ ...inputStyle, fontSize: '15px', padding: '14px 16px' }}
+                />
+              </label>
+
+              <label style={labelStyle}>
+                {t('farmModal.regionLabel')}
+                <select
+                  value={region}
+                  onChange={(e) => setRegion(e.target.value)}
+                  style={{ ...inputStyle, fontSize: '15px', padding: '14px 16px' }}
+                >
+                  {INDIAN_REGIONS.map((reg) => (
+                    <option key={reg} value={reg}>
+                      {t(`farmModal.regions.${reg}`)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+
+          {/* STEP 2: Village, Pricing & Guests (No Editable Host/Phone) */}
+          {listingStep === 2 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <label style={labelStyle}>
+                {t('farmModal.placeLabel')}
+                <input
+                  required
+                  autoFocus
+                  type="text"
+                  value={place}
+                  onChange={(e) => setPlace(e.target.value)}
+                  placeholder={t('farmModal.placePlaceholder')}
+                  style={inputStyle}
+                />
+              </label>
+
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-                <label style={labelStyle}>
-                  {t('farmModal.nameLabel')}
-                  <input
-                    required
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder={t('farmModal.namePlaceholder')}
-                    style={inputStyle}
-                  />
-                </label>
-
-                <label style={labelStyle}>
-                  {t('farmModal.regionLabel')}
-                  <select
-                    value={region}
-                    onChange={(e) => setRegion(e.target.value)}
-                    style={inputStyle}
-                  >
-                    {INDIAN_REGIONS.map((reg) => (
-                      <option key={reg} value={reg}>
-                        {t(`farmModal.regions.${reg}`)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr 0.7fr', gap: '12px' }}>
-                <label style={labelStyle}>
-                  {t('farmModal.placeLabel')}
-                  <input
-                    required
-                    type="text"
-                    value={place}
-                    onChange={(e) => setPlace(e.target.value)}
-                    placeholder={t('farmModal.placePlaceholder')}
-                    style={inputStyle}
-                  />
-                </label>
-
                 <label style={labelStyle}>
                   {t('farmModal.priceLabel')}
                   <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                     <span
                       style={{
                         position: 'absolute',
-                        left: '12px',
+                        left: '14px',
                         color: 'var(--forest)',
-                        fontWeight: 700,
-                        fontSize: '13px',
+                        fontWeight: 800,
+                        fontSize: '15px',
                         pointerEvents: 'none',
                       }}
                     >
@@ -441,7 +485,7 @@ export function FarmListingModal(props: FarmListingModalProps) {
                         setPriceRupees(e.target.value === '' ? '' : Number(e.target.value))
                       }
                       placeholder={t('farmModal.pricePlaceholder')}
-                      style={{ ...inputStyle, paddingLeft: '26px' }}
+                      style={{ ...inputStyle, paddingLeft: '30px' }}
                     />
                   </div>
                 </label>
@@ -460,49 +504,7 @@ export function FarmListingModal(props: FarmListingModalProps) {
                 </label>
               </div>
 
-              <label style={labelStyle}>
-                {t('farmModal.descriptionLabel')}
-                <textarea
-                  required
-                  rows={4}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder={t('farmModal.descriptionPlaceholder')}
-                  style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.5 }}
-                />
-              </label>
-            </div>
-          )}
-
-          {/* STEP 2: Host, Day Visits & Photos */}
-          {listingStep === 2 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-                <label style={labelStyle}>
-                  {t('farmModal.hostNameLabel')}
-                  <input
-                    required
-                    type="text"
-                    value={hostName}
-                    onChange={(e) => setHostName(e.target.value)}
-                    placeholder={t('farmModal.hostNamePlaceholder')}
-                    style={inputStyle}
-                  />
-                </label>
-
-                <label style={labelStyle}>
-                  {t('farmModal.hostPhoneLabel')}
-                  <input
-                    type="tel"
-                    value={hostPhone}
-                    onChange={(e) => setHostPhone(e.target.value)}
-                    placeholder={t('farmModal.hostPhonePlaceholder')}
-                    style={inputStyle}
-                  />
-                </label>
-              </div>
-
-              {/* Day Visits Card */}
+              {/* Day Visits Toggle Card */}
               <div
                 style={{
                   border: '1px solid var(--line)',
@@ -516,7 +518,7 @@ export function FarmListingModal(props: FarmListingModalProps) {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '10px',
-                    fontSize: '13px',
+                    fontSize: '13.5px',
                     fontWeight: 700,
                     color: 'var(--ink)',
                     cursor: 'pointer',
@@ -526,7 +528,7 @@ export function FarmListingModal(props: FarmListingModalProps) {
                     type="checkbox"
                     checked={allowsDayVisit}
                     onChange={(e) => setAllowsDayVisit(e.target.checked)}
-                    style={{ accentColor: 'var(--forest)', width: '16px', height: '16px' }}
+                    style={{ accentColor: 'var(--forest)', width: '17px', height: '17px' }}
                   />
                   {t('farmModal.allowDayVisits')}
                 </label>
@@ -582,723 +584,78 @@ export function FarmListingModal(props: FarmListingModalProps) {
                 )}
               </div>
 
-              {/* Photos & Gallery Card */}
+              {/* Subtle read-only Host verification indicator */}
               <div
                 style={{
-                  border: '1px solid var(--line)',
-                  borderRadius: '14px',
-                  background: '#fafcfa',
-                  padding: '14px 16px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  fontSize: '12px',
+                  color: 'var(--muted)',
+                  background: '#f5f8f3',
+                  borderRadius: '10px',
+                  padding: '9px 12px',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--ink)' }}>
-                    {t('farmModal.photosHeading', { count: galleryImages.length })}
-                  </span>
-                  <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
-                    {t('farmModal.firstPhotoNote')}
-                  </span>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
-                  <div>
-                    <input
-                      type="file"
-                      id="farm-multi-image-upload"
-                      multiple
-                      accept="image/*"
-                      style={{ display: 'none' }}
-                      onChange={onMultipleFilesUpload}
-                    />
-                    <label
-                      htmlFor="farm-multi-image-upload"
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '7px',
-                        border: '1.5px dashed var(--leaf)',
-                        borderRadius: '10px',
-                        background: '#ffffff',
-                        padding: '10px 12px',
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        color: 'var(--forest)',
-                        cursor: 'pointer',
-                        textAlign: 'center',
-                        height: '100%',
-                      }}
-                    >
-                      <Upload size={14} />
-                      {isUploadingImages ? t('farmModal.readingFiles') : t('farmModal.uploadPhotos')}
-                    </label>
-                  </div>
-
-                  <div style={{ display: 'flex', gap: '6px' }}>
-                    <input
-                      type="url"
-                      value={additionalImageUrl}
-                      onChange={(e) => setAdditionalImageUrl(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault()
-                          onAddImageUrl()
-                        }
-                      }}
-                      placeholder={t('farmModal.pasteUrlPlaceholder')}
-                      style={{ ...smallInputStyle, flex: 1 }}
-                    />
-                    <button
-                      type="button"
-                      onClick={onAddImageUrl}
-                      style={{
-                        background: 'var(--forest)',
-                        color: '#ffffff',
-                        fontSize: '11.5px',
-                        fontWeight: 700,
-                        padding: '0 13px',
-                        borderRadius: '10px',
-                        border: 'none',
-                        cursor: 'pointer',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {t('farmModal.addPhoto')}
-                    </button>
-                  </div>
-                </div>
-
-                <label style={{ ...labelStyle, fontSize: '11px', marginBottom: '10px' }}>
-                  {t('farmModal.coverUrlLabel')}
-                  <input
-                    required
-                    type="url"
-                    value={imageUrl}
-                    onChange={(e) => {
-                      const val = e.target.value
-                      setImageUrl(val)
-                      if (val && !galleryImages.includes(val)) {
-                        setGalleryImages((prev) => [val, ...prev])
-                      }
-                    }}
-                    placeholder="https://..."
-                    style={smallInputStyle}
-                  />
-                </label>
-
-                {galleryImages.length > 0 && (
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      gap: '8px',
-                      padding: '10px',
-                      background: '#ffffff',
-                      border: '1px solid var(--line)',
-                      borderRadius: '12px',
-                      maxHeight: '170px',
-                      overflowY: 'auto',
-                    }}
-                  >
-                    {galleryImages.map((imgSrc, idx) => {
-                      const isCover = imgSrc === imageUrl
-                      return (
-                        <div
-                          key={idx}
-                          style={{
-                            position: 'relative',
-                            width: '76px',
-                            height: '76px',
-                            borderRadius: '10px',
-                            overflow: 'hidden',
-                            border: isCover ? '2px solid var(--forest)' : '1px solid var(--line)',
-                            background: '#f4f6f2',
-                            flexShrink: 0,
-                          }}
-                        >
-                          <img
-                            src={imgSrc}
-                            alt={`Farm preview ${idx + 1}`}
-                            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                          />
-                          {isCover ? (
-                            <span
-                              style={{
-                                position: 'absolute',
-                                bottom: 0,
-                                left: 0,
-                                right: 0,
-                                background: 'var(--forest)',
-                                color: '#fff',
-                                fontSize: '9px',
-                                fontWeight: 700,
-                                textAlign: 'center',
-                                padding: '2px 0',
-                                textTransform: 'uppercase',
-                              }}
-                            >
-                              {t('farmModal.coverBadge')}
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setImageUrl(imgSrc)}
-                              title={t('farmModal.setCover')}
-                              style={{
-                                position: 'absolute',
-                                bottom: 0,
-                                left: 0,
-                                right: 0,
-                                background: 'rgba(15, 35, 27, 0.72)',
-                                color: '#fff',
-                                fontSize: '9px',
-                                border: 'none',
-                                cursor: 'pointer',
-                                padding: '2px 0',
-                                textAlign: 'center',
-                              }}
-                            >
-                              {t('farmModal.setCover')}
-                            </button>
-                          )}
-
-                          <button
-                            type="button"
-                            onClick={() => onRemoveGalleryImage(idx)}
-                            title={t('farmModal.removePhoto')}
-                            style={{
-                              position: 'absolute',
-                              top: 4,
-                              right: 4,
-                              width: '18px',
-                              height: '18px',
-                              borderRadius: '999px',
-                              background: 'rgba(192, 57, 43, 0.92)',
-                              color: '#fff',
-                              border: 'none',
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              padding: 0,
-                            }}
-                          >
-                            <X size={11} />
-                          </button>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
+                <ShieldCheck size={15} style={{ color: 'var(--forest)', flexShrink: 0 }} />
+                <span>{t('farmModal.hostingAsNote', { host: hostName })}</span>
               </div>
-
-              <label style={labelStyle}>
-                {t('farmModal.tagsLabel')}
-                <input
-                  type="text"
-                  value={tagsInput}
-                  onChange={(e) => setTagsInput(e.target.value)}
-                  placeholder={t('farmModal.tagsPlaceholder')}
-                  style={inputStyle}
-                />
-              </label>
             </div>
           )}
 
-          {/* STEP 3: Location & Collapsible Optional Extras */}
+          {/* STEP 3: Guided Farm Story (4 Required Focused Boxes) */}
           {listingStep === 3 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 700, color: 'var(--ink)', marginBottom: '6px' }}>
-                  {t('farmModal.geolocationHeading')}
-                </label>
-                <div style={{ borderRadius: '14px', overflow: 'hidden', border: '1px solid var(--line)' }}>
-                  <LocationPicker lat={lat} lng={lng} onChange={onLocationChange} />
-                </div>
-              </div>
-
               <label style={labelStyle}>
-                {t('farmModal.landmarkLabel')}
-                <input
-                  type="text"
-                  value={landmarkNote}
-                  onChange={(e) => setLandmarkNote(e.target.value)}
-                  placeholder={t('farmModal.landmarkPlaceholder')}
-                  style={inputStyle}
+                {t('farmModal.storyAboutLabel')}
+                <textarea
+                  required
+                  rows={2}
+                  value={farmStory}
+                  onChange={(e) => setFarmStory(e.target.value)}
+                  placeholder={t('farmModal.storyAboutPlaceholder')}
+                  style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.45 }}
                 />
               </label>
 
-              {/* Collapsible Optional 1: Road Directions */}
-              <details
-                style={{
-                  border: '1px solid var(--line)',
-                  borderRadius: '14px',
-                  background: '#fafcfa',
-                  padding: '12px 14px',
-                }}
-              >
-                <summary
-                  style={{
-                    fontSize: '12.5px',
-                    fontWeight: 700,
-                    color: 'var(--ink)',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    listStyle: 'none',
-                  }}
-                >
-                  <span>{t('farmModal.directionsHeading')}</span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--muted)', fontWeight: 500 }}>
-                    {t('farmModal.optionalBadge')} <ChevronDown size={14} />
-                  </span>
-                </summary>
-                <div style={{ marginTop: '12px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '8px' }}>
-                    <button
-                      type="button"
-                      onClick={() => setDirectionsSteps([...directionsSteps, ''])}
-                      style={{
-                        fontSize: '11px',
-                        color: 'var(--forest)',
-                        fontWeight: 700,
-                        background: 'var(--mint)',
-                        padding: '5px 10px',
-                        borderRadius: '8px',
-                      }}
-                    >
-                      {t('farmModal.addStep')}
-                    </button>
-                  </div>
-                  {directionsSteps.map((step, idx) => (
-                    <div key={idx} style={{ display: 'flex', gap: '6px', marginBottom: '6px' }}>
-                      <input
-                        type="text"
-                        value={step}
-                        onChange={(e) => {
-                          const copy = [...directionsSteps]
-                          copy[idx] = e.target.value
-                          setDirectionsSteps(copy)
-                        }}
-                        placeholder={t('farmModal.stepPlaceholder', { step: idx + 1 })}
-                        style={{ ...smallInputStyle, flex: 1 }}
-                      />
-                      {directionsSteps.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => setDirectionsSteps(directionsSteps.filter((_, i) => i !== idx))}
-                          style={{
-                            padding: '0 9px',
-                            color: '#c0392b',
-                            background: '#fff',
-                            border: '1px solid var(--line)',
-                            borderRadius: '9px',
-                          }}
-                        >
-                          <X size={14} />
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </details>
+              <label style={labelStyle}>
+                {t('farmModal.storyActivitiesLabel')}
+                <textarea
+                  required
+                  rows={2}
+                  value={farmActivities}
+                  onChange={(e) => setFarmActivities(e.target.value)}
+                  placeholder={t('farmModal.storyActivitiesPlaceholder')}
+                  style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.45 }}
+                />
+              </label>
 
-              {/* Collapsible Optional 2: Route Landmarks */}
-              <details
-                style={{
-                  border: '1px solid var(--line)',
-                  borderRadius: '14px',
-                  background: '#fafcfa',
-                  padding: '12px 14px',
-                }}
-              >
-                <summary
-                  style={{
-                    fontSize: '12.5px',
-                    fontWeight: 700,
-                    color: 'var(--ink)',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    listStyle: 'none',
-                  }}
-                >
-                  <span>{t('farmModal.landmarksHeading')}</span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--muted)', fontWeight: 500 }}>
-                    {t('farmModal.optionalBadge')} <ChevronDown size={14} />
-                  </span>
-                </summary>
-                <div style={{ marginTop: '12px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '8px' }}>
-                    <p style={{ fontSize: '11px', color: 'var(--muted)', margin: 0 }}>
-                      {t('farmModal.noLandmarksNote')}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setLandmarks([
-                          ...landmarks,
-                          { name: '', type: 'town', note: '', distance_km_to_farm: '' },
-                        ])
-                      }
-                      style={{
-                        fontSize: '11px',
-                        color: 'var(--forest)',
-                        fontWeight: 700,
-                        background: 'var(--mint)',
-                        padding: '5px 10px',
-                        borderRadius: '8px',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {t('farmModal.addLandmark')}
-                    </button>
-                  </div>
+              <label style={labelStyle}>
+                {t('farmModal.storyMealsLabel')}
+                <textarea
+                  required
+                  rows={2}
+                  value={farmMeals}
+                  onChange={(e) => setFarmMeals(e.target.value)}
+                  placeholder={t('farmModal.storyMealsPlaceholder')}
+                  style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.45 }}
+                />
+              </label>
 
-                  {landmarks.map((lm, idx) => (
-                    <div
-                      key={idx}
-                      style={{
-                        display: 'grid',
-                        gridTemplateColumns: '1.2fr 1fr 1.2fr 0.8fr auto',
-                        gap: '6px',
-                        marginBottom: '6px',
-                        alignItems: 'center',
-                      }}
-                    >
-                      <input
-                        type="text"
-                        value={lm.name}
-                        onChange={(e) => {
-                          const copy = [...landmarks]
-                          copy[idx] = { ...copy[idx], name: e.target.value }
-                          setLandmarks(copy)
-                        }}
-                        placeholder={t('farmModal.landmarkNamePlaceholder')}
-                        style={smallInputStyle}
-                      />
-                      <select
-                        value={lm.type}
-                        onChange={(e) => {
-                          const copy = [...landmarks]
-                          copy[idx] = { ...copy[idx], type: e.target.value }
-                          setLandmarks(copy)
-                        }}
-                        style={smallInputStyle}
-                      >
-                        {LANDMARK_TYPES.map((lt) => (
-                          <option key={lt} value={lt}>
-                            {t(`farmModal.landmarkTypes.${lt}`)}
-                          </option>
-                        ))}
-                      </select>
-                      <input
-                        type="text"
-                        value={lm.note}
-                        onChange={(e) => {
-                          const copy = [...landmarks]
-                          copy[idx] = { ...copy[idx], note: e.target.value }
-                          setLandmarks(copy)
-                        }}
-                        placeholder={t('farmModal.landmarkNotePlaceholder')}
-                        style={smallInputStyle}
-                      />
-                      <input
-                        type="number"
-                        step="0.1"
-                        value={lm.distance_km_to_farm}
-                        onChange={(e) => {
-                          const copy = [...landmarks]
-                          copy[idx] = {
-                            ...copy[idx],
-                            distance_km_to_farm: e.target.value === '' ? '' : parseFloat(e.target.value),
-                          }
-                          setLandmarks(copy)
-                        }}
-                        placeholder={t('farmModal.kmToFarmPlaceholder')}
-                        style={smallInputStyle}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setLandmarks(landmarks.filter((_, i) => i !== idx))}
-                        style={{
-                          padding: '7px 8px',
-                          color: '#c0392b',
-                          background: '#fff',
-                          border: '1px solid var(--line)',
-                          borderRadius: '9px',
-                        }}
-                      >
-                        <X size={13} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </details>
+              <label style={labelStyle}>
+                {t('farmModal.storyRoomsLabel')}
+                <textarea
+                  required
+                  rows={2}
+                  value={farmRooms}
+                  onChange={(e) => setFarmRooms(e.target.value)}
+                  placeholder={t('farmModal.storyRoomsPlaceholder')}
+                  style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.45 }}
+                />
+              </label>
 
-              {/* Collapsible Optional 3: Nearby Services */}
-              <details
-                style={{
-                  border: '1px solid var(--line)',
-                  borderRadius: '14px',
-                  background: '#fafcfa',
-                  padding: '12px 14px',
-                }}
-              >
-                <summary
-                  style={{
-                    fontSize: '12.5px',
-                    fontWeight: 700,
-                    color: 'var(--ink)',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    listStyle: 'none',
-                  }}
-                >
-                  <span>{t('farmModal.nearbyServicesHeading')}</span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--muted)', fontWeight: 500 }}>
-                    {t('farmModal.optionalBadge')} <ChevronDown size={14} />
-                  </span>
-                </summary>
-                <div style={{ marginTop: '10px' }}>
-                  <p style={{ fontSize: '11px', color: 'var(--muted)', margin: '0 0 10px' }}>
-                    {t('farmModal.nearbyServicesHint')}
-                  </p>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
-                    <div>
-                      <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ink)' }}>{t('farmModal.fuelStation')}</span>
-                      <input
-                        type="text"
-                        placeholder={t('farmModal.stationName')}
-                        value={nearbyServices.fuel?.name || ''}
-                        onChange={(e) =>
-                          setNearbyServices({
-                            ...nearbyServices,
-                            fuel: { ...nearbyServices.fuel, name: e.target.value },
-                          })
-                        }
-                        style={{ ...smallInputStyle, marginTop: '4px' }}
-                      />
-                      <div style={{ display: 'flex', gap: '4px', marginTop: '4px' }}>
-                        <input
-                          type="number"
-                          placeholder={t('farmModal.distanceKm')}
-                          value={nearbyServices.fuel?.distance_km ?? ''}
-                          onChange={(e) =>
-                            setNearbyServices({
-                              ...nearbyServices,
-                              fuel: { ...nearbyServices.fuel, distance_km: e.target.value === '' ? '' : parseFloat(e.target.value) },
-                            })
-                          }
-                          style={{ ...smallInputStyle, width: '50%' }}
-                        />
-                        <input
-                          type="text"
-                          placeholder={t('farmModal.phoneLabel')}
-                          value={nearbyServices.fuel?.phone || ''}
-                          onChange={(e) =>
-                            setNearbyServices({
-                              ...nearbyServices,
-                              fuel: { ...nearbyServices.fuel, phone: e.target.value },
-                            })
-                          }
-                          style={{ ...smallInputStyle, width: '50%' }}
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ink)' }}>{t('farmModal.atmBank')}</span>
-                      <input
-                        type="text"
-                        placeholder={t('farmModal.atmName')}
-                        value={nearbyServices.atm?.name || ''}
-                        onChange={(e) =>
-                          setNearbyServices({
-                            ...nearbyServices,
-                            atm: { ...nearbyServices.atm, name: e.target.value },
-                          })
-                        }
-                        style={{ ...smallInputStyle, marginTop: '4px' }}
-                      />
-                      <input
-                        type="number"
-                        placeholder={t('farmModal.distanceKm')}
-                        value={nearbyServices.atm?.distance_km ?? ''}
-                        onChange={(e) =>
-                          setNearbyServices({
-                            ...nearbyServices,
-                            atm: { ...nearbyServices.atm, distance_km: e.target.value === '' ? '' : parseFloat(e.target.value) },
-                          })
-                        }
-                        style={{ ...smallInputStyle, marginTop: '4px' }}
-                      />
-                    </div>
-
-                    <div>
-                      <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ink)' }}>{t('farmModal.pharmacy')}</span>
-                      <input
-                        type="text"
-                        placeholder={t('farmModal.pharmacyName')}
-                        value={nearbyServices.pharmacy?.name || ''}
-                        onChange={(e) =>
-                          setNearbyServices({
-                            ...nearbyServices,
-                            pharmacy: { ...nearbyServices.pharmacy, name: e.target.value },
-                          })
-                        }
-                        style={{ ...smallInputStyle, marginTop: '4px' }}
-                      />
-                      <div style={{ display: 'flex', gap: '4px', marginTop: '4px' }}>
-                        <input
-                          type="number"
-                          placeholder={t('farmModal.distanceKm')}
-                          value={nearbyServices.pharmacy?.distance_km ?? ''}
-                          onChange={(e) =>
-                            setNearbyServices({
-                              ...nearbyServices,
-                              pharmacy: { ...nearbyServices.pharmacy, distance_km: e.target.value === '' ? '' : parseFloat(e.target.value) },
-                            })
-                          }
-                          style={{ ...smallInputStyle, width: '50%' }}
-                        />
-                        <input
-                          type="text"
-                          placeholder={t('farmModal.phoneLabel')}
-                          value={nearbyServices.pharmacy?.phone || ''}
-                          onChange={(e) =>
-                            setNearbyServices({
-                              ...nearbyServices,
-                              pharmacy: { ...nearbyServices.pharmacy, phone: e.target.value },
-                            })
-                          }
-                          style={{ ...smallInputStyle, width: '50%' }}
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ink)' }}>{t('farmModal.hospital')}</span>
-                      <input
-                        type="text"
-                        placeholder={t('farmModal.hospitalName')}
-                        value={nearbyServices.hospital?.name || ''}
-                        onChange={(e) =>
-                          setNearbyServices({
-                            ...nearbyServices,
-                            hospital: { ...nearbyServices.hospital, name: e.target.value },
-                          })
-                        }
-                        style={{ ...smallInputStyle, marginTop: '4px' }}
-                      />
-                      <div style={{ display: 'flex', gap: '4px', marginTop: '4px' }}>
-                        <input
-                          type="number"
-                          placeholder={t('farmModal.distanceKm')}
-                          value={nearbyServices.hospital?.distance_km ?? ''}
-                          onChange={(e) =>
-                            setNearbyServices({
-                              ...nearbyServices,
-                              hospital: { ...nearbyServices.hospital, distance_km: e.target.value === '' ? '' : parseFloat(e.target.value) },
-                            })
-                          }
-                          style={{ ...smallInputStyle, width: '50%' }}
-                        />
-                        <input
-                          type="text"
-                          placeholder={t('farmModal.phoneLabel')}
-                          value={nearbyServices.hospital?.phone || ''}
-                          onChange={(e) =>
-                            setNearbyServices({
-                              ...nearbyServices,
-                              hospital: { ...nearbyServices.hospital, phone: e.target.value },
-                            })
-                          }
-                          style={{ ...smallInputStyle, width: '50%' }}
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ink)' }}>{t('farmModal.policeStation')}</span>
-                      <input
-                        type="text"
-                        placeholder={t('farmModal.policeName')}
-                        value={nearbyServices.police?.name || ''}
-                        onChange={(e) =>
-                          setNearbyServices({
-                            ...nearbyServices,
-                            police: { ...nearbyServices.police, name: e.target.value },
-                          })
-                        }
-                        style={{ ...smallInputStyle, marginTop: '4px' }}
-                      />
-                      <div style={{ display: 'flex', gap: '4px', marginTop: '4px' }}>
-                        <input
-                          type="number"
-                          placeholder={t('farmModal.distanceKm')}
-                          value={nearbyServices.police?.distance_km ?? ''}
-                          onChange={(e) =>
-                            setNearbyServices({
-                              ...nearbyServices,
-                              police: { ...nearbyServices.police, distance_km: e.target.value === '' ? '' : parseFloat(e.target.value) },
-                            })
-                          }
-                          style={{ ...smallInputStyle, width: '50%' }}
-                        />
-                        <input
-                          type="text"
-                          placeholder={t('farmModal.phoneLabel')}
-                          value={nearbyServices.police?.phone || ''}
-                          onChange={(e) =>
-                            setNearbyServices({
-                              ...nearbyServices,
-                              police: { ...nearbyServices.police, phone: e.target.value },
-                            })
-                          }
-                          style={{ ...smallInputStyle, width: '50%' }}
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--ink)' }}>{t('farmModal.groceryStore')}</span>
-                      <input
-                        type="text"
-                        placeholder={t('farmModal.storeName')}
-                        value={nearbyServices.grocery?.name || ''}
-                        onChange={(e) =>
-                          setNearbyServices({
-                            ...nearbyServices,
-                            grocery: { ...nearbyServices.grocery, name: e.target.value },
-                          })
-                        }
-                        style={{ ...smallInputStyle, marginTop: '4px' }}
-                      />
-                      <input
-                        type="number"
-                        placeholder={t('farmModal.distanceKm')}
-                        value={nearbyServices.grocery?.distance_km ?? ''}
-                        onChange={(e) =>
-                          setNearbyServices({
-                            ...nearbyServices,
-                            grocery: { ...nearbyServices.grocery, distance_km: e.target.value === '' ? '' : parseFloat(e.target.value) },
-                          })
-                        }
-                        style={{ ...smallInputStyle, marginTop: '4px' }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </details>
-
-              {/* Collapsible Optional 4: Seasonal Crops */}
               {availableCrops.length > 0 && (
-                <details
+                <div
                   style={{
                     border: '1px solid var(--line)',
                     borderRadius: '14px',
@@ -1306,37 +663,13 @@ export function FarmListingModal(props: FarmListingModalProps) {
                     padding: '12px 14px',
                   }}
                 >
-                  <summary
-                    style={{
-                      fontSize: '12.5px',
-                      fontWeight: 700,
-                      color: 'var(--ink)',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      listStyle: 'none',
-                    }}
-                  >
-                    <span>{t('farmModal.seasonalCropsHeading')}</span>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--muted)', fontWeight: 500 }}>
-                      {selectedCropIds.length > 0 ? `${selectedCropIds.length}` : t('farmModal.optionalBadge')} <ChevronDown size={14} />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--ink)' }}>
+                      {t('farmModal.seasonalCropsHeading')}
                     </span>
-                  </summary>
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      gap: '6px',
-                      maxHeight: '140px',
-                      overflowY: 'auto',
-                      marginTop: '10px',
-                      padding: '8px',
-                      background: '#ffffff',
-                      border: '1px solid var(--line)',
-                      borderRadius: '10px',
-                    }}
-                  >
+                    <span style={{ fontSize: '11px', color: 'var(--muted)' }}>{t('farmModal.optionalBadge')}</span>
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', maxHeight: '105px', overflowY: 'auto' }}>
                     {availableCrops.map((crop) => {
                       const isSelected = selectedCropIds.includes(crop.id)
                       return (
@@ -1351,7 +684,7 @@ export function FarmListingModal(props: FarmListingModalProps) {
                             }
                           }}
                           style={{
-                            padding: '5px 10px',
+                            padding: '5px 11px',
                             fontSize: '11.5px',
                             fontWeight: isSelected ? 700 : 500,
                             background: isSelected ? 'var(--forest)' : '#ffffff',
@@ -1360,16 +693,455 @@ export function FarmListingModal(props: FarmListingModalProps) {
                             borderColor: isSelected ? 'var(--forest)' : 'var(--line)',
                             borderRadius: '999px',
                             cursor: 'pointer',
-                            transition: 'all 0.15s ease',
                           }}
                         >
-                          {crop.name} ({crop.region})
+                          {crop.name}
                         </button>
                       )
                     })}
                   </div>
-                </details>
+                </div>
               )}
+            </div>
+          )}
+
+          {/* STEP 4: Device-Only Photo Upload (No URL Inputs) */}
+          {listingStep === 4 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <input
+                type="file"
+                id="farm-device-image-upload"
+                multiple
+                accept="image/*"
+                style={{ display: 'none' }}
+                onChange={onMultipleFilesUpload}
+              />
+
+              <label
+                htmlFor="farm-device-image-upload"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '10px',
+                  border: '2px dashed var(--leaf)',
+                  borderRadius: '18px',
+                  background: '#f6faf4',
+                  padding: '30px 20px',
+                  cursor: 'pointer',
+                  textAlign: 'center',
+                  transition: 'background 0.15s ease',
+                }}
+              >
+                <div
+                  style={{
+                    width: '50px',
+                    height: '50px',
+                    borderRadius: '999px',
+                    background: '#e4f0e1',
+                    color: 'var(--forest)',
+                    display: 'grid',
+                    placeItems: 'center',
+                  }}
+                >
+                  {isUploadingImages ? <Upload size={22} /> : <ImagePlus size={22} />}
+                </div>
+                <div>
+                  <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--ink)' }}>
+                    {isUploadingImages ? t('farmModal.readingFiles') : t('farmModal.uploadPhotosDeviceTitle')}
+                  </div>
+                  <div style={{ fontSize: '12.5px', color: 'var(--muted)', marginTop: '4px' }}>
+                    {t('farmModal.uploadPhotosDeviceHint')}
+                  </div>
+                </div>
+              </label>
+
+              {galleryImages.length > 0 && (
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                    <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--ink)' }}>
+                      {t('farmModal.photosHeading', { count: galleryImages.length })}
+                    </span>
+                    <span style={{ fontSize: '11.5px', color: 'var(--muted)' }}>
+                      {t('farmModal.firstPhotoNote')}
+                    </span>
+                  </div>
+
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))',
+                      gap: '10px',
+                    }}
+                  >
+                    {galleryImages.map((imgSrc, idx) => {
+                      const isCover = imgSrc === imageUrl
+                      return (
+                        <div
+                          key={idx}
+                          style={{
+                            position: 'relative',
+                            aspectRatio: '1 / 1',
+                            borderRadius: '14px',
+                            overflow: 'hidden',
+                            border: isCover ? '2.5px solid var(--forest)' : '1px solid var(--line)',
+                            background: '#f4f6f2',
+                          }}
+                        >
+                          <img
+                            src={imgSrc}
+                            alt={`Farm photo ${idx + 1}`}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                          />
+                          {isCover ? (
+                            <span
+                              style={{
+                                position: 'absolute',
+                                bottom: 0,
+                                left: 0,
+                                right: 0,
+                                background: 'var(--forest)',
+                                color: '#fff',
+                                fontSize: '10px',
+                                fontWeight: 700,
+                                textAlign: 'center',
+                                padding: '3px 0',
+                                textTransform: 'uppercase',
+                              }}
+                            >
+                              {t('farmModal.coverBadge')}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setImageUrl(imgSrc)}
+                              style={{
+                                position: 'absolute',
+                                bottom: 0,
+                                left: 0,
+                                right: 0,
+                                background: 'rgba(15, 35, 27, 0.72)',
+                                color: '#fff',
+                                fontSize: '10px',
+                                fontWeight: 600,
+                                border: 'none',
+                                cursor: 'pointer',
+                                padding: '3px 0',
+                                textAlign: 'center',
+                              }}
+                            >
+                              {t('farmModal.setCover')}
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => onRemoveGalleryImage(idx)}
+                            title={t('farmModal.removePhoto')}
+                            style={{
+                              position: 'absolute',
+                              top: 6,
+                              right: 6,
+                              width: '22px',
+                              height: '22px',
+                              borderRadius: '999px',
+                              background: 'rgba(192, 57, 43, 0.92)',
+                              color: '#fff',
+                              border: 'none',
+                              cursor: 'pointer',
+                              display: 'grid',
+                              placeItems: 'center',
+                              padding: 0,
+                            }}
+                          >
+                            <X size={12} />
+                          </button>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* STEP 5: Map Pin & Mandatory Landmark Note */}
+          {listingStep === 5 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+              <div>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', fontWeight: 700, color: 'var(--ink)', marginBottom: '6px' }}>
+                  <MapPin size={14} style={{ color: 'var(--forest)' }} />
+                  {t('farmModal.geolocationHeading')}
+                </label>
+                <div style={{ borderRadius: '14px', overflow: 'hidden', border: '1px solid var(--line)' }}>
+                  <LocationPicker lat={lat} lng={lng} onChange={onLocationChange} />
+                </div>
+              </div>
+
+              <label style={labelStyle}>
+                <span>
+                  {t('farmModal.landmarkRequiredLabel')}{' '}
+                  <span style={{ color: '#c0392b' }}>*</span>
+                </span>
+                <input
+                  required
+                  type="text"
+                  value={landmarkNote}
+                  onChange={(e) => setLandmarkNote(e.target.value)}
+                  placeholder={t('farmModal.landmarkPlaceholder')}
+                  style={inputStyle}
+                />
+                <span style={{ fontSize: '11.5px', fontWeight: 500, color: 'var(--muted)' }}>
+                  {t('farmModal.landmarkHelper')}
+                </span>
+              </label>
+
+              {/* Single Clean Collapsible Accordion for Optional Travel Extras */}
+              <details
+                style={{
+                  border: '1px solid var(--line)',
+                  borderRadius: '14px',
+                  background: '#fafcfa',
+                  padding: '12px 14px',
+                }}
+              >
+                <summary
+                  style={{
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    color: 'var(--ink)',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    listStyle: 'none',
+                  }}
+                >
+                  <span>{t('farmModal.optionalExtrasTitle')}</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '11px', color: 'var(--muted)', fontWeight: 500 }}>
+                    {t('farmModal.optionalBadge')} <ChevronDown size={14} />
+                  </span>
+                </summary>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginTop: '14px' }}>
+                  {/* Road directions */}
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                      <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--ink)' }}>
+                        {t('farmModal.directionsHeading')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setDirectionsSteps([...directionsSteps, ''])}
+                        style={{
+                          fontSize: '11px',
+                          color: 'var(--forest)',
+                          fontWeight: 700,
+                          background: 'var(--mint)',
+                          padding: '4px 10px',
+                          borderRadius: '8px',
+                        }}
+                      >
+                        {t('farmModal.addStep')}
+                      </button>
+                    </div>
+                    {directionsSteps.map((step, idx) => (
+                      <div key={idx} style={{ display: 'flex', gap: '6px', marginBottom: '6px' }}>
+                        <input
+                          type="text"
+                          value={step}
+                          onChange={(e) => {
+                            const copy = [...directionsSteps]
+                            copy[idx] = e.target.value
+                            setDirectionsSteps(copy)
+                          }}
+                          placeholder={t('farmModal.stepPlaceholder', { step: idx + 1 })}
+                          style={{ ...smallInputStyle, flex: 1 }}
+                        />
+                        {directionsSteps.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => setDirectionsSteps(directionsSteps.filter((_, i) => i !== idx))}
+                            style={{
+                              padding: '0 9px',
+                              color: '#c0392b',
+                              background: '#fff',
+                              border: '1px solid var(--line)',
+                              borderRadius: '9px',
+                            }}
+                          >
+                            <X size={14} />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Route landmarks */}
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                      <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--ink)' }}>
+                        {t('farmModal.landmarksHeading')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLandmarks([
+                            ...landmarks,
+                            { name: '', type: 'town', note: '', distance_km_to_farm: '' },
+                          ])
+                        }
+                        style={{
+                          fontSize: '11px',
+                          color: 'var(--forest)',
+                          fontWeight: 700,
+                          background: 'var(--mint)',
+                          padding: '4px 10px',
+                          borderRadius: '8px',
+                        }}
+                      >
+                        {t('farmModal.addLandmark')}
+                      </button>
+                    </div>
+                    {landmarks.map((lm, idx) => (
+                      <div
+                        key={idx}
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: '1.2fr 1fr 1.2fr 0.8fr auto',
+                          gap: '6px',
+                          marginBottom: '6px',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <input
+                          type="text"
+                          value={lm.name}
+                          onChange={(e) => {
+                            const copy = [...landmarks]
+                            copy[idx] = { ...copy[idx], name: e.target.value }
+                            setLandmarks(copy)
+                          }}
+                          placeholder={t('farmModal.landmarkNamePlaceholder')}
+                          style={smallInputStyle}
+                        />
+                        <select
+                          value={lm.type}
+                          onChange={(e) => {
+                            const copy = [...landmarks]
+                            copy[idx] = { ...copy[idx], type: e.target.value }
+                            setLandmarks(copy)
+                          }}
+                          style={smallInputStyle}
+                        >
+                          {LANDMARK_TYPES.map((lt) => (
+                            <option key={lt} value={lt}>
+                              {t(`farmModal.landmarkTypes.${lt}`)}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          type="text"
+                          value={lm.note}
+                          onChange={(e) => {
+                            const copy = [...landmarks]
+                            copy[idx] = { ...copy[idx], note: e.target.value }
+                            setLandmarks(copy)
+                          }}
+                          placeholder={t('farmModal.landmarkNotePlaceholder')}
+                          style={smallInputStyle}
+                        />
+                        <input
+                          type="number"
+                          step="0.1"
+                          value={lm.distance_km_to_farm}
+                          onChange={(e) => {
+                            const copy = [...landmarks]
+                            copy[idx] = {
+                              ...copy[idx],
+                              distance_km_to_farm: e.target.value === '' ? '' : parseFloat(e.target.value),
+                            }
+                            setLandmarks(copy)
+                          }}
+                          placeholder={t('farmModal.kmToFarmPlaceholder')}
+                          style={smallInputStyle}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setLandmarks(landmarks.filter((_, i) => i !== idx))}
+                          style={{
+                            padding: '7px 8px',
+                            color: '#c0392b',
+                            background: '#fff',
+                            border: '1px solid var(--line)',
+                            borderRadius: '9px',
+                          }}
+                        >
+                          <X size={13} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Nearby Essential Services */}
+                  <div>
+                    <span style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--ink)', marginBottom: '6px' }}>
+                      {t('farmModal.nearbyServicesHeading')}
+                    </span>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '8px' }}>
+                      <input
+                        type="text"
+                        placeholder={t('farmModal.hospitalName')}
+                        value={nearbyServices.hospital?.name || ''}
+                        onChange={(e) =>
+                          setNearbyServices({
+                            ...nearbyServices,
+                            hospital: { ...nearbyServices.hospital, name: e.target.value },
+                          })
+                        }
+                        style={smallInputStyle}
+                      />
+                      <input
+                        type="text"
+                        placeholder={t('farmModal.stationName')}
+                        value={nearbyServices.fuel?.name || ''}
+                        onChange={(e) =>
+                          setNearbyServices({
+                            ...nearbyServices,
+                            fuel: { ...nearbyServices.fuel, name: e.target.value },
+                          })
+                        }
+                        style={smallInputStyle}
+                      />
+                      <input
+                        type="text"
+                        placeholder={t('farmModal.atmName')}
+                        value={nearbyServices.atm?.name || ''}
+                        onChange={(e) =>
+                          setNearbyServices({
+                            ...nearbyServices,
+                            atm: { ...nearbyServices.atm, name: e.target.value },
+                          })
+                        }
+                        style={smallInputStyle}
+                      />
+                      <input
+                        type="text"
+                        placeholder={t('farmModal.pharmacyName')}
+                        value={nearbyServices.pharmacy?.name || ''}
+                        onChange={(e) =>
+                          setNearbyServices({
+                            ...nearbyServices,
+                            pharmacy: { ...nearbyServices.pharmacy, name: e.target.value },
+                          })
+                        }
+                        style={smallInputStyle}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </details>
 
               {/* Published toggle */}
               <label
@@ -1380,7 +1152,7 @@ export function FarmListingModal(props: FarmListingModalProps) {
                   fontSize: '13px',
                   fontWeight: 700,
                   color: 'var(--ink)',
-                  padding: '12px 14px',
+                  padding: '11px 14px',
                   borderRadius: '12px',
                   background: '#f4f9f2',
                   border: '1px solid var(--line)',
@@ -1398,14 +1170,14 @@ export function FarmListingModal(props: FarmListingModalProps) {
             </div>
           )}
 
-          {/* Footer Navigation Buttons */}
+          {/* Footer Navigation */}
           <div
             style={{
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
               gap: '10px',
-              marginTop: '22px',
+              marginTop: '24px',
               paddingTop: '16px',
               borderTop: '1px solid var(--line)',
             }}
@@ -1413,32 +1185,33 @@ export function FarmListingModal(props: FarmListingModalProps) {
             {listingStep > 1 ? (
               <button
                 type="button"
-                onClick={() => setListingStep((listingStep - 1) as 1 | 2 | 3)}
+                onClick={() => setListingStep((listingStep - 1) as ListingWizardStep)}
                 className="outline-btn"
-                style={{ marginLeft: 0, borderRadius: '10px', padding: '11px 16px' }}
+                style={{ marginLeft: 0, borderRadius: '12px', padding: '11px 18px' }}
               >
-                <ArrowLeft size={14} /> {t('farmModal.previousStep')}
+                <ArrowLeft size={15} /> {t('farmModal.previousStep')}
               </button>
             ) : (
               <div />
             )}
 
-            {listingStep < 3 ? (
+            {listingStep < TOTAL_STEPS ? (
               <button
                 type="button"
                 onClick={onNextStep}
                 className="primary-btn"
-                style={{ borderRadius: '10px', padding: '11px 20px' }}
+                style={{ borderRadius: '12px', padding: '12px 24px', fontSize: '14px' }}
               >
-                {t('farmModal.nextStep')} <ArrowRight size={14} />
+                {t('farmModal.nextStep')} <ArrowRight size={15} />
               </button>
             ) : (
               <button
                 type="submit"
                 disabled={listingSubmitting}
                 className="primary-btn"
-                style={{ borderRadius: '10px', padding: '12px 24px', fontSize: '13px' }}
+                style={{ borderRadius: '12px', padding: '12px 24px', fontSize: '14px' }}
               >
+                <Check size={15} />{' '}
                 {listingSubmitting
                   ? t('farmModal.savingListing')
                   : editingFarmId
