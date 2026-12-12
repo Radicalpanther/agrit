@@ -32,7 +32,6 @@ import {
 } from 'lucide-react'
 import { formatRupees } from '@/lib/money'
 import { TelegramConnect } from '@/components/TelegramConnect'
-import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { FarmListingModal, type ListingWizardStep } from '@/components/FarmListingModal'
 import { useTranslations, useLocale } from 'next-intl'
 import dynamic from 'next/dynamic'
@@ -1016,10 +1015,9 @@ export default function DashboardPage() {
                 flexWrap: 'wrap',
               }}
             >
-              <LanguageSwitcher variant="pills" />
               <TelegramConnect compact showDisconnect role="farmer" />
               <button
-                className="primary-btn"
+                className="primary-btn h-11"
                 type="button"
                 onClick={openCreateListing}
                 style={{ whiteSpace: 'nowrap', borderRadius: '10px' }}

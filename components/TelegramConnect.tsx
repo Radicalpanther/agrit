@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { Send, Check, RefreshCw, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-const pillSize = 'box-border inline-flex h-9 w-40 shrink-0 items-center justify-center'
+const pillClass = 'box-border inline-flex h-11 w-52 shrink-0 items-center justify-center gap-2 rounded-[10px] border border-[var(--line)] bg-[var(--mint)] px-3.5 py-2.5 text-xs font-bold whitespace-nowrap'
 
 export interface TelegramConnectProps {
   title?: string
@@ -201,20 +201,7 @@ export function TelegramConnect({
     return (
       <div
         role="status"
-        className={pillSize}
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '6px',
-          padding: '6px 12px',
-          fontSize: '11.5px',
-          color: 'var(--muted)',
-          background: 'var(--mint)',
-          border: '1px solid var(--line)',
-          borderRadius: '3px',
-          whiteSpace: 'nowrap',
-          flexShrink: 0,
-        }}
+        className={`${pillClass} text-[var(--muted)]`}
       >
         <RefreshCw size={12} className="spin" />
         <span aria-hidden="true">Telegram…</span>
@@ -403,44 +390,16 @@ export function TelegramConnect({
       >
         {isLinked ? (
           <div
-            className={pillSize}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              background: 'var(--mint)',
-              color: 'var(--forest)',
-              border: '1px solid var(--line)',
-              padding: '0 4px',
-              fontWeight: 700,
-              fontSize: '11.5px',
-              borderRadius: '3px',
-              lineHeight: 1,
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-            }}
+            className={`${pillClass} text-[var(--forest)]`}
           >
             <Check size={14} style={{ color: 'var(--forest)', flexShrink: 0 }} />
             <span style={{ whiteSpace: 'nowrap' }}>{t('connected')}</span>
             <button
               type="button"
               onClick={() => setShowConfirm(true)}
-              aria-label="Disconnect Telegram"
-              title="Disconnect Telegram"
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#dc2626',
-                cursor: 'pointer',
-                padding: 0,
-                marginLeft: '4px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                minWidth: '32px',
-                minHeight: '32px',
-                borderRadius: '2px',
-              }}
+              aria-label={t('disconnect')}
+              title={t('disconnect')}
+              className="ml-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded p-0.5 text-red-600 hover:bg-black/5"
             >
               <X size={14} />
             </button>
@@ -450,24 +409,8 @@ export function TelegramConnect({
             <button
               type="button"
               onClick={handleConnect}
-              className={pillSize}
+              className={`${pillClass} cursor-pointer text-[var(--forest)] disabled:cursor-wait`}
               disabled={isConnecting}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 12px',
-                fontSize: '11.5px',
-                fontWeight: 700,
-                color: 'var(--forest)',
-                background: 'var(--mint)',
-                border: '1px solid var(--line)',
-                cursor: isConnecting ? 'wait' : 'pointer',
-                fontFamily: 'Arial, sans-serif',
-                minHeight: '32px',
-                borderRadius: '3px',
-                whiteSpace: 'nowrap',
-              }}
             >
               {isConnecting ? (
                 <>
