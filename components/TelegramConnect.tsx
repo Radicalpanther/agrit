@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom'
 import { Send, Check, RefreshCw, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
+const pillSize = 'box-border inline-flex h-9 w-40 shrink-0 items-center justify-center'
+
 export interface TelegramConnectProps {
   title?: string
   subtitle?: string
@@ -198,6 +200,8 @@ export function TelegramConnect({
   if (loading) {
     return (
       <div
+        role="status"
+        className={pillSize}
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -205,12 +209,16 @@ export function TelegramConnect({
           padding: '6px 12px',
           fontSize: '11.5px',
           color: 'var(--muted)',
+          background: 'var(--mint)',
+          border: '1px solid var(--line)',
+          borderRadius: '3px',
           whiteSpace: 'nowrap',
           flexShrink: 0,
         }}
       >
         <RefreshCw size={12} className="spin" />
-        <span>{t('checking')}</span>
+        <span aria-hidden="true">Telegram…</span>
+        <span className="sr-only">{t('checking')}</span>
       </div>
     )
   }
@@ -395,6 +403,7 @@ export function TelegramConnect({
       >
         {isLinked ? (
           <div
+            className={pillSize}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -402,7 +411,7 @@ export function TelegramConnect({
               background: 'var(--mint)',
               color: 'var(--forest)',
               border: '1px solid var(--line)',
-              padding: '4px 6px 4px 10px',
+              padding: '0 4px',
               fontWeight: 700,
               fontSize: '11.5px',
               borderRadius: '3px',
@@ -441,6 +450,7 @@ export function TelegramConnect({
             <button
               type="button"
               onClick={handleConnect}
+              className={pillSize}
               disabled={isConnecting}
               style={{
                 display: 'inline-flex',

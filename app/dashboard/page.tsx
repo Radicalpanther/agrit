@@ -1035,20 +1035,19 @@ export default function DashboardPage() {
       ) : (
         <>
           {/* Head */}
-          <div className="dashboard-head">
-            <div style={{ flex: '1 1 auto', minWidth: 0 }}>
+          <div className="dashboard-head flex-wrap">
+            <div className="min-w-0 max-w-full flex-auto">
               <p className="section-kicker">{t('farmerPortal')}</p>
               <h1 style={{ wordBreak: 'break-word' }}>{t('greeting', { name: farmerName })}</h1>
               <p>{t('subtitle')}</p>
             </div>
             <div
-              className="dashboard-head-actions"
+              className="dashboard-head-actions max-w-full shrink-0"
               style={{
                 display: 'flex',
                 gap: '10px',
                 alignItems: 'center',
                 flexWrap: 'wrap',
-                flexShrink: 0,
               }}
             >
               <LanguageSwitcher variant="pills" />
