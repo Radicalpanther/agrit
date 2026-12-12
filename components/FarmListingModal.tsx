@@ -1,5 +1,7 @@
 'use client'
 
+import { Skeleton } from '@/components/LoadingSkeleton'
+
 import React from 'react'
 import dynamic from 'next/dynamic'
 import {
@@ -20,22 +22,7 @@ const LocationPicker = dynamic(
   () => import('@/components/LocationPicker').then((m) => m.LocationPicker),
   {
     ssr: false,
-    loading: () => (
-      <div
-        style={{
-          height: '220px',
-          background: '#eef2ec',
-          border: '1px solid var(--line)',
-          borderRadius: '14px',
-          display: 'grid',
-          placeItems: 'center',
-          color: 'var(--muted)',
-          fontSize: '12px',
-        }}
-      >
-        Loading map...
-      </div>
-    ),
+    loading: () => <Skeleton className="h-60 w-full" />,
   },
 )
 

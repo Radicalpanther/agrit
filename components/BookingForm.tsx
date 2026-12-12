@@ -1,5 +1,7 @@
 'use client'
 
+import { Skeleton } from '@/components/LoadingSkeleton'
+
 import { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
 import {
@@ -32,21 +34,7 @@ const TripMap = dynamic(
   () => import('@/components/TripMap').then((m) => m.TripMap),
   {
     ssr: false,
-    loading: () => (
-      <div
-        style={{
-          height: '320px',
-          background: '#f4f6f2',
-          border: '1px solid var(--line)',
-          display: 'grid',
-          placeItems: 'center',
-          color: 'var(--muted)',
-          fontSize: '12px',
-        }}
-      >
-        Loading interactive route map...
-      </div>
-    ),
+    loading: () => <Skeleton className="h-80 w-full" />,
   },
 )
 

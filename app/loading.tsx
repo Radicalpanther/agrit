@@ -1,54 +1,20 @@
-export default function Loading() {
+import { FarmCardsSkeleton, Skeleton } from '@/components/LoadingSkeleton'
+
+export default function HomeLoading() {
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        minHeight: '60vh',
-        padding: '40px 20px',
-        textAlign: 'center',
-      }}
-    >
-      <div
-        style={{
-          width: '36px',
-          height: '36px',
-          border: '3px solid var(--mint)',
-          borderTopColor: 'var(--forest)',
-          borderRadius: '50%',
-          animation: 'spin 0.8s linear infinite',
-          marginBottom: '16px',
-        }}
-      />
-      <p
-        style={{
-          fontSize: '11px',
-          textTransform: 'uppercase',
-          letterSpacing: '1px',
-          fontWeight: 800,
-          color: 'var(--leaf)',
-          margin: 0,
-        }}
-      >
-        AgriTrails
-      </p>
-      <h3
-        style={{
-          fontSize: '18px',
-          fontWeight: 700,
-          color: 'var(--ink)',
-          margin: '6px 0 0',
-        }}
-      >
-        Loading farm experience...
-      </h3>
-      <style>{`
-        @keyframes spin {
-          to { transform: rotate(360deg); }
-        }
-      `}</style>
+    <div role="status" aria-label="Loading farm stays">
+      <div className="bg-stone-100">
+        <div className="hero-content space-y-5">
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-16 w-3/4 max-w-xl" />
+          <Skeleton className="h-16 w-1/2 max-w-md" />
+          <Skeleton className="h-5 w-2/3 max-w-md" />
+        </div>
+      </div>
+      <section className="section space-y-6">
+        <Skeleton className="h-9 w-2/3 max-w-sm" />
+        <FarmCardsSkeleton />
+      </section>
     </div>
   )
 }

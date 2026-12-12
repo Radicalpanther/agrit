@@ -1,5 +1,8 @@
 'use client'
 
+import DashboardLoading from './loading'
+import { ListSkeleton, Skeleton } from '@/components/LoadingSkeleton'
+
 import { useState, useEffect, useRef, useCallback } from 'react'
 import Link from 'next/link'
 import {
@@ -38,21 +41,7 @@ const LocationPicker = dynamic(
   () => import('@/components/LocationPicker').then((m) => m.LocationPicker),
   {
     ssr: false,
-    loading: () => (
-      <div
-        style={{
-          height: '240px',
-          background: '#eef2ec',
-          border: '1px solid var(--line)',
-          display: 'grid',
-          placeItems: 'center',
-          color: 'var(--muted)',
-          fontSize: '12px',
-        }}
-      >
-        Loading map...
-      </div>
-    ),
+    loading: () => <Skeleton className="h-60 w-full" />,
   },
 )
 
@@ -60,21 +49,7 @@ const TripMap = dynamic(
   () => import('@/components/TripMap').then((m) => m.TripMap),
   {
     ssr: false,
-    loading: () => (
-      <div
-        style={{
-          height: '240px',
-          background: '#f4f6f2',
-          border: '1px solid var(--line)',
-          display: 'grid',
-          placeItems: 'center',
-          color: 'var(--muted)',
-          fontSize: '12px',
-        }}
-      >
-        Loading travel map...
-      </div>
-    ),
+    loading: () => <Skeleton className="h-60 w-full" />,
   },
 )
 
@@ -773,14 +748,7 @@ export default function DashboardPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <section className="dashboard-page" style={{ textAlign: 'center', padding: '100px 20px' }}>
-        <p className="section-kicker">{t('farmerPortal')}</p>
-        <h2>{t('loading')}</h2>
-      </section>
-    )
-  }
+  if (loading) return <DashboardLoading />
 
   if (viewMode !== 'tourist' && error && !data) {
     return (
@@ -851,9 +819,7 @@ export default function DashboardPage() {
           </div>
 
           {touristLoading && !touristData ? (
-            <div style={{ textAlign: 'center', padding: '60px 20px', background: '#fff', border: '1px solid var(--line)' }}>
-              <p className="muted">{t('tourist.loadingBookings')}</p>
-            </div>
+            <ListSkeleton label={t('tourist.loadingBookings')} />
           ) : touristError && !touristData ? (
             <div style={{ textAlign: 'center', padding: '60px 20px', background: '#fff', border: '1px solid var(--line)' }}>
               <p className="section-kicker" style={{ color: '#b33939' }}>{t('portalError')}</p>

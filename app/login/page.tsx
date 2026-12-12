@@ -1,5 +1,7 @@
 'use client'
 
+import { Skeleton } from '@/components/LoadingSkeleton'
+
 import { useState, Suspense, useMemo } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -594,7 +596,12 @@ function LoginFallback() {
       style={{ maxWidth: '520px', margin: '40px auto 100px', textAlign: 'center' }}
     >
       <div className="booking-form">
-        <p style={{ color: 'var(--muted)', fontSize: '13px' }}>{t('loadingMemberAccess')}</p>
+        <div role="status" aria-label={t('loadingMemberAccess')} className="space-y-5">
+          <Skeleton className="mx-auto h-8 w-2/3" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-11 w-full" />
+        </div>
       </div>
     </section>
   )

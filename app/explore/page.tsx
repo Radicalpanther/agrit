@@ -1,5 +1,7 @@
 'use client'
 
+import ExploreLoading from './loading'
+
 import { useState, useEffect, useMemo, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowUpDown, Calendar, ChevronDown, Filter } from 'lucide-react'
@@ -187,6 +189,8 @@ function ExploreContent() {
     fruitSeasonFarmSlugs,
   ])
 
+  if (loading) return <ExploreLoading />
+
   return (
     <>
       <section className="page-intro">
@@ -309,52 +313,7 @@ function ExploreContent() {
 
       {/* Results Grid */}
       <section className="section explore-section">
-        {loading ? (
-          <div className="farm-grid">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div
-                key={i}
-                className="farm-card"
-                style={{ background: '#ffffff', border: '1px solid var(--line)' }}
-              >
-                <div
-                  style={{
-                    height: '225px',
-                    background: '#e4ebe1',
-                    animation: 'pulse 1.5s infinite ease-in-out',
-                  }}
-                />
-                <div style={{ padding: '17px' }}>
-                  <div
-                    style={{
-                      height: '18px',
-                      width: '70%',
-                      background: '#dce5d8',
-                      marginBottom: '10px',
-                    }}
-                  />
-                  <div
-                    style={{
-                      height: '13px',
-                      width: '45%',
-                      background: '#edf2eb',
-                      marginBottom: '16px',
-                    }}
-                  />
-                  <div
-                    style={{
-                      height: '14px',
-                      width: '85%',
-                      background: '#edf2eb',
-                      marginBottom: '18px',
-                    }}
-                  />
-                  <div style={{ height: '20px', width: '100%', background: '#eef3eb' }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : filteredFarms.length > 0 ? (
+        {filteredFarms.length > 0 ? (
           <FarmGrid farms={filteredFarms} alternateTags={true} />
         ) : (
           <div
@@ -403,17 +362,7 @@ function ExploreContent() {
 
 export default function ExplorePage() {
   return (
-    <Suspense
-      fallback={
-        <section className="page-intro">
-          <div>
-            <p className="section-kicker">The good kind of getaway</p>
-            <h1>Explore farm stays.</h1>
-            <p>Loading available farm stays...</p>
-          </div>
-        </section>
-      }
-    >
+    <Suspense fallback={<ExploreLoading />}>
       <ExploreContent />
     </Suspense>
   )

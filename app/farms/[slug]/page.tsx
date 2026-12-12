@@ -1,3 +1,4 @@
+import { ListSkeleton } from '@/components/LoadingSkeleton'
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -233,7 +234,7 @@ export default async function FarmDetailPage({
         <Suspense
           fallback={
             <div id="products" style={{ marginTop: '36px', scrollMarginTop: '90px', color: 'var(--muted)', fontSize: '12px' }}>
-              {t('loadingProducts')}
+              <ListSkeleton label={t('loadingProducts')} />
             </div>
           }
         >
