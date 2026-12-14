@@ -463,7 +463,10 @@
       "deleteAction": "स्टे हटाएं",
       "confirmDelete": "क्या आप वाकई \"{name}\" को हटाना चाहते हैं? इसे वापस नहीं लाया जा सकता।",
       "viewMore": "और देखें ({count})",
-      "showLess": "कम दिखाएं"
+      "showLess": "कम दिखाएं",
+      "cancelDelete": "रद्द करें",
+      "deleting": "हटाया जा रहा है...",
+      "deleteFailed": "लिस्टिंग हटाने में विफल। कृपया पुनः प्रयास करें।"
     },
     "bookings": {
       "kicker": "अगले स्टे ({count})",

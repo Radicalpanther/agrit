@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createClient as createServerClient, createServiceClient } from '@/lib/supabase/server'
 
+export const dynamic = 'force-dynamic'
+
 export async function GET() {
   try {
     const supabase = await createServerClient()
@@ -34,6 +36,7 @@ export async function GET() {
         .from('profiles')
         .select('id, full_name, phone, role')
         .eq('role', 'farmer')
+        .order('updated_at', { ascending: true })
         .limit(1)
         .maybeSingle()
 
@@ -146,21 +149,28 @@ export async function GET() {
       (r) => r.status === 'reserved' || r.status === 'ready',
     ).length
 
-    return NextResponse.json({
-      farmerId,
-      profile: profile || { full_name: 'Rajesh Patil', role: 'farmer' },
-      isDemo: !user,
-      stats: {
-        upcomingGuests,
-        thisMonthEarningsPaise,
-        newProduceOrders,
+    return NextResponse.json(
+      {
+        farmerId,
+        profile: profile || { full_name: 'Rajesh Patil', role: 'farmer' },
+        isDemo: !user,
+        stats: {
+          upcomingGuests,
+          thisMonthEarningsPaise,
+          newProduceOrders,
+        },
+        farms,
+        bookings,
+        products,
+        reservations,
+        availableCrops: allCrops || [],
       },
-      farms,
-      bookings,
-      products,
-      reservations,
-      availableCrops: allCrops || [],
-    })
+      {
+        headers: {
+          'Cache-Control': 'no-store, max-age=0',
+        },
+      },
+    )
   } catch (err: any) {
     return NextResponse.json(
       { error: err?.message || 'Error fetching farmer overview' },

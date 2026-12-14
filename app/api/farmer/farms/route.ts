@@ -34,6 +34,7 @@ export async function POST(request: Request) {
         .from('profiles')
         .select('id')
         .eq('role', 'farmer')
+        .order('updated_at', { ascending: true })
         .limit(1)
         .maybeSingle()
       farmerId = demoFarmer?.id || '93db1b1a-046c-40a3-a078-829e11b2a42d'

@@ -463,7 +463,10 @@
       "deleteAction": "Delete stay",
       "confirmDelete": "Are you sure you want to delete \"{name}\"? This cannot be undone.",
       "viewMore": "View more ({count})",
-      "showLess": "Show less"
+      "showLess": "Show less",
+      "cancelDelete": "Cancel",
+      "deleting": "Deleting...",
+      "deleteFailed": "Failed to delete listing. Please try again."
     },
     "bookings": {
       "kicker": "Next up ({count})",

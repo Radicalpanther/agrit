@@ -22,6 +22,7 @@ export async function PUT(
         .from('profiles')
         .select('id')
         .eq('role', 'farmer')
+        .order('updated_at', { ascending: true })
         .limit(1)
         .maybeSingle()
       farmerId = demoFarmer?.id || '93db1b1a-046c-40a3-a078-829e11b2a42d'
@@ -171,16 +172,21 @@ export async function DELETE(
         .from('profiles')
         .select('id')
         .eq('role', 'farmer')
+        .order('updated_at', { ascending: true })
         .limit(1)
         .maybeSingle()
       farmerId = demoFarmer?.id || '93db1b1a-046c-40a3-a078-829e11b2a42d'
     }
 
-    const { data: existingFarm } = await serviceClient
+    const { data: existingFarm, error: lookupError } = await serviceClient
       .from('farms')
       .select('id, owner_id, slug')
       .eq('id', id)
       .maybeSingle()
+
+    if (lookupError) {
+      return NextResponse.json({ error: lookupError.message }, { status: 500 })
+    }
 
     if (!existingFarm) {
       return NextResponse.json({ error: 'Farm listing not found' }, { status: 404 })
@@ -193,24 +199,79 @@ export async function DELETE(
       )
     }
 
-    const { error: delError } = await serviceClient.from('farms').delete().eq('id', id)
+    // Clean up dependent rows that lack ON DELETE CASCADE before deleting the farm
+    const cleanupAndDelete = async (client: any) => {
+      // 1. Delete product reservations referencing this farm's products or pickup_farm_id
+      const { data: farmProducts } = await client
+        .from('products')
+        .select('id')
+        .eq('farm_id', id)
+
+      const productIds = (farmProducts || []).map((p: { id: string }) => p.id)
+      if (productIds.length > 0) {
+        await client.from('product_reservations').delete().in('product_id', productIds)
+      }
+      await client.from('product_reservations').delete().eq('pickup_farm_id', id)
+
+      // 2. Delete notifications tied to bookings for this farm
+      const { data: farmBookings } = await client
+        .from('bookings')
+        .select('id')
+        .eq('farm_id', id)
+
+      const bookingIds = (farmBookings || []).map((b: { id: string }) => b.id)
+      if (bookingIds.length > 0) {
+        await client.from('notifications').delete().in('booking_id', bookingIds)
+      }
+
+      // 3. Delete child records (reviews, bookings, farm_crops, activities, products, rag_chunks)
+      await client.from('reviews').delete().eq('farm_id', id)
+      await client.from('bookings').delete().eq('farm_id', id)
+      await client.from('farm_crops').delete().eq('farm_id', id)
+      await client.from('activities').delete().eq('farm_id', id)
+      await client.from('products').delete().eq('farm_id', id)
+      await client.from('rag_chunks').delete().eq('entity_type', 'farms').eq('entity_id', id)
+
+      // 4. Delete farm and return deleted row(s) so silent 0-row RLS no-ops are detected
+      return client.from('farms').delete().eq('id', id).select('id')
+    }
+
+    let { data: deletedRows, error: delError } = await cleanupAndDelete(serviceClient)
+
+    // Fallback to authenticated user client if service role key is absent and RLS blocked serviceClient
+    if (!delError && (!deletedRows || deletedRows.length === 0) && user) {
+      const retry = await cleanupAndDelete(supabase)
+      deletedRows = retry.data
+      delError = retry.error
+    }
+
     if (delError) {
-      return NextResponse.json({ error: delError.message }, { status: 500 })
+      return NextResponse.json(
+        { error: delError.message || 'Failed to delete listing' },
+        { status: 500 },
+      )
+    }
+
+    if (!deletedRows || deletedRows.length === 0) {
+      return NextResponse.json(
+        { error: 'Could not delete listing. Please verify you are signed in as the listing owner.' },
+        { status: 403 },
+      )
     }
 
     revalidatePath('/')
     revalidatePath('/explore')
+    if (existingFarm.slug) {
+      revalidatePath(`/farms/${existingFarm.slug}`)
+    }
     revalidatePath('/dashboard')
 
-    // Invalidate RAG catalogue cache and remove farm chunks asynchronously
-    import('@/lib/rag/sources.agritrails').then(({ agritrailsSourceConfig, invalidateCatalogueCache }) => {
+    // Invalidate RAG catalogue cache asynchronously
+    import('@/lib/rag/sources.agritrails').then(({ invalidateCatalogueCache }) => {
       invalidateCatalogueCache()
-      import('@/lib/rag/core').then(({ indexEntity }) => {
-        indexEntity(agritrailsSourceConfig, 'farms', id).catch(() => {})
-      })
     }).catch(() => {})
 
-    return NextResponse.json({ success: true })
+    return NextResponse.json({ success: true, deletedId: id })
   } catch (err: any) {
     return NextResponse.json(
       { error: err?.message || 'Server error deleting listing' },

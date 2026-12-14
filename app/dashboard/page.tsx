@@ -104,6 +104,9 @@ export default function DashboardPage() {
   const [editingFarmId, setEditingFarmId] = useState<string | null>(null)
   const [listingSubmitting, setListingSubmitting] = useState(false)
   const [listingFormError, setListingFormError] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
+  const [deletingFarm, setDeletingFarm] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   // Listing Form Fields (prices entered in ₹ Rupees and converted to paise on submit)
   const [name, setName] = useState('')
@@ -219,7 +222,7 @@ export default function DashboardPage() {
 
   const loadDashboardData = async () => {
     try {
-      const res = await fetch('/api/farmer/overview')
+      const res = await fetch('/api/farmer/overview', { cache: 'no-store' })
       const json = await res.json()
       if (!res.ok) {
         if (res.status === 403) {
@@ -634,18 +637,43 @@ export default function DashboardPage() {
     }
   }
 
-  // Delete listing
-  const handleDeleteFarm = async (farmId: string, farmName: string) => {
-    if (!confirm(t('listings.confirmDelete', { name: farmName }))) {
-      return
-    }
+  // Open in-app delete confirmation modal
+  const handleDeleteFarm = (farmId: string, farmName: string) => {
+    setDeleteError(null)
+    setDeleteTarget({ id: farmId, name: farmName })
+  }
+
+  // Confirm delete listing
+  const confirmDeleteFarm = async () => {
+    if (!deleteTarget || deletingFarm) return
+    setDeletingFarm(true)
+    setDeleteError(null)
     try {
-      const res = await fetch(`/api/farmer/farms/${farmId}`, { method: 'DELETE' })
-      if (res.ok) {
-        loadDashboardData()
+      const res = await fetch(`/api/farmer/farms/${deleteTarget.id}`, {
+        method: 'DELETE',
+        cache: 'no-store',
+      })
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setDeleteError(json.error || t('listings.deleteFailed'))
+        return
       }
+      const removedId = deleteTarget.id
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              farms: prev.farms.filter((f) => f.id !== removedId),
+            }
+          : prev,
+      )
+      setDeleteTarget(null)
+      await loadDashboardData()
     } catch (e) {
       console.error('Error deleting listing', e)
+      setDeleteError(t('listings.deleteFailed'))
+    } finally {
+      setDeletingFarm(false)
     }
   }
 
@@ -1132,7 +1160,7 @@ export default function DashboardPage() {
                       {formatRupees(farm.price_paise, locale)}
                       <small>{t('listings.perGuest')}</small>
                     </strong>
-                    <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: '4px', alignItems: 'center', flex: '0 0 auto', flexShrink: 0 }}>
                       <button
                         className="icon-only"
                         title={isPub ? t('listings.unpublishAction') : t('listings.publishAction')}
@@ -1757,6 +1785,121 @@ export default function DashboardPage() {
                 {productSubmitting ? t('productModal.saving') : t('productModal.submit')}
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Listing Confirmation Modal */}
+      {deleteTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 35, 27, 0.62)',
+            backdropFilter: 'blur(6px)',
+            zIndex: 10001,
+            display: 'grid',
+            placeItems: 'center',
+            padding: '20px',
+          }}
+          onClick={() => {
+            if (!deletingFarm) {
+              setDeleteTarget(null)
+              setDeleteError(null)
+            }
+          }}
+        >
+          <div
+            style={{
+              background: '#ffffff',
+              border: '1px solid var(--line)',
+              borderRadius: '20px',
+              maxWidth: '420px',
+              width: '100%',
+              padding: '24px',
+              boxShadow: '0 24px 60px rgba(15, 35, 27, 0.24)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <h3 style={{ fontSize: '18px', fontWeight: 800, margin: 0, color: 'var(--ink)' }}>
+                {t('listings.deleteAction')}
+              </h3>
+              <button
+                type="button"
+                disabled={deletingFarm}
+                onClick={() => {
+                  setDeleteTarget(null)
+                  setDeleteError(null)
+                }}
+                aria-label={t('farmModal.close')}
+                style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '999px',
+                  background: '#f3f6f1',
+                  color: 'var(--muted)',
+                  display: 'grid',
+                  placeItems: 'center',
+                }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <p style={{ fontSize: '13.5px', color: 'var(--muted)', lineHeight: 1.6, margin: '0 0 16px' }}>
+              {t('listings.confirmDelete', { name: deleteTarget.name })}
+            </p>
+
+            {deleteError && (
+              <div
+                style={{
+                  background: '#fdf2f2',
+                  border: '1px solid #f2c8c8',
+                  borderRadius: '12px',
+                  color: '#992222',
+                  padding: '9px 12px',
+                  fontSize: '12px',
+                  marginBottom: '16px',
+                }}
+              >
+                {deleteError}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button
+                type="button"
+                disabled={deletingFarm}
+                onClick={() => {
+                  setDeleteTarget(null)
+                  setDeleteError(null)
+                }}
+                className="outline-btn"
+                style={{ padding: '9px 16px', fontSize: '12.5px', borderRadius: '10px' }}
+              >
+                {t('listings.cancelDelete')}
+              </button>
+              <button
+                type="button"
+                disabled={deletingFarm}
+                onClick={confirmDeleteFarm}
+                style={{
+                  padding: '9px 18px',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  borderRadius: '10px',
+                  background: '#c0392b',
+                  color: '#ffffff',
+                  cursor: deletingFarm ? 'not-allowed' : 'pointer',
+                  opacity: deletingFarm ? 0.7 : 1,
+                }}
+              >
+                {deletingFarm ? t('listings.deleting') : t('listings.deleteAction')}
+              </button>
+            </div>
           </div>
         </div>
       )}
